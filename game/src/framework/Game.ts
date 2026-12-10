@@ -46,6 +46,7 @@ const find = (selector: string): HTMLElement => document.querySelector<HTMLEleme
  */
 export abstract class Game<TRound extends Round, TChoice extends Record<string, unknown>> {
   private readonly _texts: GameTexts;
+  private readonly _lowestBet: number;
   private readonly _connection: ServerConnection<TRound>;
   private readonly _quotes: QuoteKeeper<TRound>;
   private readonly _flow: RoundFlow<TRound, TChoice>;
@@ -71,6 +72,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
 
   constructor({ id, clientVersion, isRound, bet, texts }: GameOptions<TRound>) {
     this._texts = texts;
+    this._lowestBet = Math.min(...bet.steps);
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
     this._connection = new ServerConnection<TRound>({
       url: `${scheme}://${location.host}/games/${id}`,
@@ -158,7 +160,10 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   }
 
   private _listen(sceneReady: Promise<void>): void {
-    this._playButton.on('press', () => void this._play());
+    this._playButton.on('press', () => {
+      if (this._isBroke) this._connection.startOver();
+      else void this._play();
+    });
     this._turboButton.on('change', (on) => {
       this._preferences.set('turbo', on);
       if (on) this._hurry();
@@ -190,6 +195,11 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     // The moments when a phone's connection has probably died without saying so.
     window.addEventListener('online', () => this._connection.checkNow());
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this._connection.checkNow(); });
+  }
+
+  /** Not even the lowest bet. With real money this is where a deposit would go; the mock server only has new sessions. */
+  private get _isBroke(): boolean {
+    return this._flow.balance < this._lowestBet;
   }
 
   private async _play(): Promise<void> {
@@ -288,10 +298,12 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     this.setControlsEnabled(resting);
     const affordable = this._betSelector.bet <= balance;
     const ready = this._sceneReady && canPlay && affordable;
-    this._playButton.enabled = ready;
+    const canRefill = resting && this._isBroke && this._connection.status === 'ready';
+    this._playButton.enabled = ready || canRefill;
     this._playButton.waiting = !resting;
     if (state === 'connecting' || (resting && affordable)) this._playButton.label = this._texts.play;
-    else this._playButton.label = resting ? this._texts.balanceTooLow : this._texts.playing;
+    else if (!resting) this._playButton.label = this._texts.playing;
+    else this._playButton.label = this._isBroke ? this._texts.refill : this._texts.balanceTooLow;
     if (ready && !this._hasPlayed) this._hint.show(this._texts.hint);
     else this._hint.hide();
     // During a round the panel keeps the numbers the player bet with.

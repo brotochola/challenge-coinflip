@@ -124,6 +124,15 @@ export class ServerConnection<TRound extends Round> extends Emitter<ConnectionEv
     this._open();
   }
 
+  /**
+   * Leaves this session for a new one, with a new balance. The pause before connecting again matters: if
+   * the old socket is still open when the new one arrives, the server hands over the old session.
+   */
+  startOver(): void {
+    this._options.session.sessionId = null;
+    this.reconnect();
+  }
+
   /** Gives up on the current socket and opens another one for the same session. */
   reconnect(): void {
     // A tab that was replaced, rejected or closed on purpose stays that way.

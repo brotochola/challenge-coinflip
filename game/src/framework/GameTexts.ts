@@ -11,6 +11,8 @@ export type GameTexts = {
   play: string;
   playing: string;
   balanceTooLow: string;
+  /** On the main button, when the balance does not cover any bet. */
+  refill: string;
   won: string;
   lost: string;
   turbo: string;

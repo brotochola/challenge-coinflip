@@ -17,6 +17,7 @@ export const texts: GameTexts & CoinTexts = {
   play: 'Flip',
   playing: 'Flipping…',
   balanceTooLow: 'Balance too low',
+  refill: 'Get play money',
   won: 'You won!',
   lost: 'Better luck next time',
   turbo: 'Turbo: faster flips',

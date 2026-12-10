@@ -150,6 +150,25 @@ test('a second tab takes the game, and the first one does not fight for it', asy
   await until(() => second.connection.status === 'replaced', 'the second tab is told');
 });
 
+test('starting over brings a new session with a new balance, and does not call it a lost one', async (t) => {
+  const { server, client } = await setUp(t);
+  const ana = client();
+  const welcomes: Welcome[] = [];
+  ana.connection.on('welcome', (welcome) => welcomes.push(welcome));
+  await connected(ana);
+  const quote = await ana.connection.request('get_quote', { bet: 1000 });
+  await ana.connection.request('place_round', { pick: 'heads', bet: 1000, quoteId: quote.quoteId });
+
+  ana.connection.startOver();
+  await server.waitForLog((line) => line['type'] === 'close');
+  await letPass(server, 1);
+  await until(() => welcomes.length === 2, 'the new session starts');
+  assert.notEqual(welcomes[1]!.sessionId, welcomes[0]!.sessionId);
+  assert.equal(welcomes[1]!.balance, 1000);
+  assert.equal(welcomes[1]!.openRound, null);
+  assert.equal(welcomes[1]!.sessionLost, false);
+});
+
 test('after a reload, a reply meant for the previous page is not taken for a new one', async (t) => {
   const { server, client } = await setUp(t, { latency: { probability: 1, delayMs: 2000 } });
   const before = client();

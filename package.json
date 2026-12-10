@@ -10,12 +10,14 @@
   "packageManager": "pnpm@12.9.0",
   "scripts": {
     "start": "node src/main.ts",
+    "play": "node game/scripts/play.ts",
+    "dev": "node game/scripts/play.ts --dev",
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "demo": "node scripts/demo.ts",
     "seed": "node scripts/seed.ts",
     "build:game": "vite build game",
-    "typecheck:game": "tsc -p game"
+    "typecheck:game": "tsc -p game && tsc -p game/tsconfig.node.json"
   },
   "dependencies": {
     "pixi.js": "8.23.0",

@@ -9,6 +9,8 @@ const HOVER_MS = 700;
 const SHORTEST_FLIGHT_MS = 600;
 const LANDING_MS = 900;
 const FADE_MS = 220;
+/** As long as the message that comes with it. Light that never stops only uses up the battery. */
+const WIN_LIGHT_MS = 4_000;
 
 /** Dark discs stacked between the two faces. Seen from the side, they are the thickness of the coin. */
 const EDGE_DISCS = 7;
@@ -38,6 +40,7 @@ export class Coin extends UIElement {
   private readonly _flight: HTMLElement;
   private readonly _shadow = createNode('div', { class: 'coin-shadow' });
   private _restAngle = 0;
+  private _lightTimer = 0;
   private _spin: Animation | null = null;
   /** Going up and staying there. */
   private _airborne: Animation[] = [];
@@ -70,13 +73,15 @@ export class Coin extends UIElement {
     await Promise.all(this._faces.map((face) => face.decode()));
   }
 
-  /** Lights up after a win, or loses its light after a loss, until the next flip. */
+  /** Lights up for a moment after a win, or loses its light after a loss until the next flip. */
   react(won: boolean): void {
     this.root.classList.add(won ? 'has-won' : 'has-lost');
+    if (won) this._lightTimer = window.setTimeout(() => this.root.classList.remove('has-won'), WIN_LIGHT_MS);
   }
 
   /** Goes up and spins until it is told where to land. */
   spin(): void {
+    clearTimeout(this._lightTimer);
     this.root.classList.remove('has-won', 'has-lost');
     this._spin = this._body.animate(
       { transform: [turned(this._restAngle), turned(this._restAngle + 360)] },

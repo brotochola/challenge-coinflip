@@ -11,10 +11,10 @@ const between = (low: number, high: number) => low + Math.random() * (high - low
  *
  * Every path is worked out when it is thrown, and from then on the browser moves the pieces by
  * itself. Distances are relative to the element, so it fills a phone and a monitor alike. It is
- * only decoration, so it does not run when the player asked for less motion.
+ * only decoration, so it does not run on a phone set to reduce motion. ui.css says why only there.
  */
 export function throwConfetti(stage: HTMLElement): void {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce) and (pointer: coarse)').matches) return;
   const size = Math.min(stage.clientWidth, stage.clientHeight);
   for (let index = 0; index < PIECES; index += 1) {
     const piece = createNode('i', { class: 'confetti' });

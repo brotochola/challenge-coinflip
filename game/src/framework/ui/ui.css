@@ -267,8 +267,13 @@ html { font-size: clamp(16px, min(4.1vw, 1.9vh), 24px); }
 }
 @keyframes alert-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before { animation: none !important; transition: none !important; }
+/*
+ * Only on touch screens. On a phone people turn this on because motion makes them sick. On a PC it
+ * usually means that Windows has its window effects turned off to run faster, and nobody decided
+ * anything about games.
+ */
+@media (prefers-reduced-motion: reduce) and (pointer: coarse) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
   /* Less motion is not less help: the button still calls, with light only. */
   .main-button:not(:disabled) { animation: button-glow 1.8s ease-in-out infinite !important; }
   .main-button::before { display: none; }

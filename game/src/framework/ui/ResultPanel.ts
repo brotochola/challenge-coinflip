@@ -56,13 +56,15 @@ export class ResultPanel extends UIElement {
   }
 
   private _countTo(payout: number): void {
-    const start = performance.now();
+    let start: number | null = null;
     const step = (now: number) => {
-      const left = Math.min(1, Math.max(0, 1 - (now - start) / COUNT_MS));
+      start ??= now;
+      const left = Math.max(0, 1 - (now - start) / COUNT_MS);
       // Fast at first and slow at the end, where the player is reading the number.
       this._amount.textContent = formatMoney(payout * (1 - left ** 3));
       if (left > 0) this._frame = requestAnimationFrame(step);
     };
-    step(start);
+    this._amount.textContent = formatMoney(0);
+    this._frame = requestAnimationFrame(step);
   }
 }

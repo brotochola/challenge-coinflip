@@ -26,7 +26,7 @@ export type Move = {
   duration: number;
   /** Puts the coin where it is at that moment. */
   pose(coin: Pose, time: number): void;
-  /** When it hits the pitch, and how hard, from 0 to 1. */
+  /** When it hits something, and how hard, from 0 to 1. */
   hits?: { at: number; strength: number }[];
 };
 
@@ -181,6 +181,8 @@ export function catchInTheAir(coin: Pose, angle: number, side: Side, places: Pla
   const angleAt = planLanding(angle, FACING[side], duration);
   return {
     duration,
+    // In the hand of the player, a bit before it stops.
+    hits: [{ at: duration * 0.8, strength: 0.5 }],
     pose(coin, time) {
       const u = time / duration;
       coin.position.copy(from).lerp(places.hero, easeInOut(u));

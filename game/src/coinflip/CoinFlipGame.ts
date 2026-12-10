@@ -1,9 +1,11 @@
 import { Game } from '../framework/Game.ts';
 import { throwConfetti } from '../framework/ui/confetti.ts';
+import { vibrate } from '../framework/vibrate.ts';
 import { Coin } from './Coin.ts';
 import { isCoinRound } from './CoinRound.ts';
 import type { CoinRound, Side } from './CoinRound.ts';
 import { SidePicker } from './SidePicker.ts';
+import { flick, land, lose, win } from './coinSounds.ts';
 import { texts } from './texts.ts';
 import headsImage from './art/coin-heads.webp';
 import reliefImage from './art/coin-relief.webp';
@@ -45,12 +47,17 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
     stage.prepend(this._coin.root);
     this._coin.start();
     this._coin.on('camera', (pixels) => this.lookUp(pixels));
+    this._coin.on('hit', (strength) => {
+      this.sounds.play(land, strength);
+      vibrate(strength);
+    });
     this._stage = stage;
   }
 
   protected launch(): void {
     this._sidePicker.outcome = null;
     this._coin.spin(this.turbo);
+    this.sounds.play(flick);
   }
 
   protected hurry(): void {
@@ -70,6 +77,7 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
   protected celebrate(round: CoinRound): void {
     const won = round.payout > 0;
     this._coin.react(won);
+    this.sounds.play(won ? win : lose);
     this._sidePicker.outcome = won ? 'won' : 'lost';
     if (won) throwConfetti(this._stage);
   }

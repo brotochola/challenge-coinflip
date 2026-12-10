@@ -14,6 +14,7 @@ export type GameTexts = {
   won: string;
   lost: string;
   turbo: string;
+  sound: string;
   /** On the loading screen, when the server does not answer at the first try. */
   connecting: string;
   reconnecting: string;

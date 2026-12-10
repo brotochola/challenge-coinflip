@@ -193,8 +193,11 @@ html { font-size: clamp(16px, min(4.1vw, 1.9vh), 24px); }
   background: #0f0f0fb3;
 }
 .toggle svg { width: 1.375rem; height: 1.375rem; fill: var(--muted); }
+.toggle .when-on, .toggle .when-off { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
 .toggle[aria-pressed='true'] { border-color: var(--chosen); }
 .toggle[aria-pressed='true'] svg { fill: var(--chosen); }
+.toggle[aria-pressed='true'] .when-on { stroke: var(--chosen); }
+.toggle[aria-pressed='true'] .when-off, .toggle[aria-pressed='false'] .when-on { display: none; }
 
 .bet { display: grid; gap: inherit; }
 .bet-row {

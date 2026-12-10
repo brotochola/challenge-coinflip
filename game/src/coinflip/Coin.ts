@@ -19,7 +19,7 @@ const FADE_MS = 220;
 const WIN_LIGHT_MS = 4_000;
 
 type CoinEvents = {
-  /** It hit the pitch, this hard, from 0 to 1. */
+  /** It hit the pitch or the player's hand, this hard, from 0 to 1. */
   hit: number;
   /** The camera went after it. Everything behind the coin has to be this many pixels lower, or higher if negative. */
   camera: number;

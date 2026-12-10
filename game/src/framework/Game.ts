@@ -16,7 +16,8 @@ import { Message } from './ui/Message.ts';
 import { QuotePanel } from './ui/QuotePanel.ts';
 import { ResultPanel } from './ui/ResultPanel.ts';
 import { ToggleButton } from './ui/ToggleButton.ts';
-import { turboIcon } from './ui/icons.ts';
+import { soundIcon, turboIcon } from './ui/icons.ts';
+import { SoundPlayer } from './audio/SoundPlayer.ts';
 import { isCalm } from './calm.ts';
 import { Preferences } from './Preferences.ts';
 
@@ -53,7 +54,9 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   private readonly _quotePanel: QuotePanel;
   private readonly _playButton: Button;
   private readonly _turboButton: ToggleButton;
+  private readonly _soundButton: ToggleButton;
   private readonly _preferences = new Preferences();
+  protected readonly sounds = new SoundPlayer(this._preferences.get('sound', true));
   private readonly _loading = new LoadingScreen(find('#loading'));
   private readonly _background = find('.background');
   private readonly _banner = new Message('banner');
@@ -82,6 +85,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     this._quotePanel = new QuotePanel({ multiplier: texts.multiplier, win: texts.potentialWin });
     this._playButton = new Button('main-button', texts.play);
     this._turboButton = new ToggleButton(texts.turbo, turboIcon, this._preferences.get('turbo', false));
+    this._soundButton = new ToggleButton(texts.sound, soundIcon, this.sounds.isOn);
   }
 
   /** Controls that only this game has. They go above the bet. */
@@ -109,7 +113,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
 
   async start(): Promise<void> {
     document.documentElement.classList.toggle('is-calm', isCalm);
-    find('#top').append(this._balancePanel.root, this._turboButton.root);
+    find('#top').append(this._balancePanel.root, this._turboButton.root, this._soundButton.root);
     find('#controls').append(
       ...this.createControls(),
       this._betSelector.root,
@@ -158,6 +162,10 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     this._turboButton.on('change', (on) => {
       this._preferences.set('turbo', on);
       if (on) this._hurry();
+    });
+    this._soundButton.on('change', (on) => {
+      this._preferences.set('sound', on);
+      this.sounds.isOn = on;
     });
     find('#stage').addEventListener('pointerdown', () => this._hurry());
     this._betSelector.on('change', (bet) => this._quotes.setBet(bet));

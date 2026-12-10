@@ -51,3 +51,16 @@ Each entry says what I asked, what came back, and whether I kept it, changed it 
 - **Asked:** nothing specific. The tool wrote the tests together with the connection and the round.
 - **Got:** tests that passed, some of them for the wrong reason. They moved a fake clock 20 or 60 seconds in one jump, the connection looked dead, and the reconnection did the job that the code under test should have done. It showed up as tests that failed 1 time in 12.
 - **Changed:** time now moves second by second, and the suite was repeated dozens of times. The code was also broken on purpose in twelve ways, to check that a test fails for each one.
+
+## 8. Dropping PixiJS
+
+- **Got** earlier, and kept until then: PixiJS for the scene (entry 2).
+- **Asked:** with the first version running, I saw the coin off-centre after resizing the window, and big and in the wrong place for one frame after a reload. I asked whether we needed Pixi at all, if all it did was turn one coin.
+- **Rejected** the tool's original recommendation. The coin is now CSS: two pictures back to back, turned in 3D by the browser. The code the player downloads went from 89 KB plus Pixi's own files to 9 KB (compressed), and both bugs went away, because CSS places the coin and no code has to measure anything.
+- **What it costs:** a game with hundreds of moving objects would still need an engine. The framework gives each game an empty stage, so that game can bring its own.
+
+## 9. A setting that hid the animation
+
+- **Asked:** for the coin to be pure CSS and look good.
+- **Got:** a first version that skipped the whole flip when the system asks for reduced motion. The tool noticed when it filmed the result, because the coin did not move: my own PC reports that setting, as Windows does whenever its window effects are turned off.
+- **Changed:** the flip always plays, since it is how the player gets the result. The celebration is reduced only on touch screens, where people choose that setting on purpose.

@@ -13,6 +13,7 @@ import type { BetOptions } from './ui/BetSelector.ts';
 import { Button } from './ui/Button.ts';
 import { Message } from './ui/Message.ts';
 import { QuotePanel } from './ui/QuotePanel.ts';
+import { ResultPanel } from './ui/ResultPanel.ts';
 
 /** When a wait is long enough to say something about it. */
 const SLOW_AFTER_MS = 3_000;
@@ -48,10 +49,13 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   private readonly _playButton: Button;
   private readonly _banner = new Message('banner');
   private readonly _toast = new Message('toast');
+  private readonly _hint = new Message('hint');
+  private readonly _result = new ResultPanel();
   private readonly _alert = new AlertDialog();
   private _slowTimers: number[] = [];
   /** The connection is often ready before the images are, and a bet needs something to show it. */
   private _sceneReady = false;
+  private _hasPlayed = false;
 
   constructor({ id, clientVersion, isRound, bet, texts }: GameOptions<TRound>) {
     this._texts = texts;
@@ -84,7 +88,9 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   protected abstract launch(): void;
   /** Plays the animation that ends in this round's result. */
   protected abstract present(round: TRound): Promise<void>;
-  /** The result has been seen: celebrate, or not. */
+  /** What came out, in a word, such as "Heads". */
+  protected abstract nameResult(round: TRound): string;
+  /** The result has been seen. The framework says it and counts the payout; the rest is the game's. */
   protected abstract celebrate(round: TRound): void;
   /** There is no result to show. The scene goes back to rest without looking like one. */
   protected abstract cancelLaunch(): Promise<void>;
@@ -97,7 +103,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
       this._quotePanel.root,
       this._playButton.root,
     );
-    find('#stage').append(this._banner.root, this._toast.root);
+    find('#stage').append(this._hint.root, this._result.root, this._banner.root, this._toast.root);
     document.body.append(this._alert.root);
     this._refreshControls();
 
@@ -108,7 +114,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   }
 
   /** A short message over the stage. */
-  protected say(text: string): void {
+  private _say(text: string): void {
     this._toast.show(text, TOAST_MS);
   }
 
@@ -130,8 +136,9 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     this._flow.on('openRound', (round) => {
       // A reload in the middle of a round: play it again from the start, with the result it already has.
       void sceneReady.then(() => {
-        this.say(this._texts.finishingLastRound);
-        this.launch();
+        this._betSelector.bet = round.bet;
+        this._launch();
+        this._say(this._texts.finishingLastRound);
         return this._show(round);
       });
     });
@@ -145,7 +152,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
 
   private async _play(): Promise<void> {
     if (!this._sceneReady || !this._flow.canPlay) return;
-    this.launch();
+    this._launch();
     const outcome = await this._flow.play(this.currentChoice());
     if (outcome.kind !== 'round') {
       await this.cancelLaunch();
@@ -154,13 +161,22 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     }
     const { round, quotedMultiplier } = outcome;
     if (round.multiplier !== quotedMultiplier) {
-      this.say(this._texts.multiplierApplied(round.multiplier, quotedMultiplier));
+      this._say(this._texts.multiplierApplied(round.multiplier, quotedMultiplier));
     }
     await this._show(round);
   }
 
+  private _launch(): void {
+    this._hasPlayed = true;
+    this._result.hide();
+    this.launch();
+  }
+
   private async _show(round: TRound): Promise<void> {
     await this.present(round);
+    const name = this.nameResult(round);
+    if (round.payout > 0) this._result.showWin(`${name}! ${this._texts.won}`, round.payout);
+    else this._result.showLoss(name, this._texts.lost);
     this.celebrate(round);
     // Only now: a round acknowledged earlier would be lost if the page reloaded before the player saw it.
     await this._flow.settle(round);
@@ -219,8 +235,14 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     this._betSelector.max = balance;
     this._betSelector.enabled = resting;
     this.setControlsEnabled(resting);
-    this._playButton.enabled = this._sceneReady && canPlay && this._betSelector.bet <= balance;
+    const affordable = this._betSelector.bet <= balance;
+    const ready = this._sceneReady && canPlay && affordable;
+    this._playButton.enabled = ready;
     this._playButton.waiting = !resting;
+    if (state === 'connecting' || (resting && affordable)) this._playButton.label = this._texts.play;
+    else this._playButton.label = resting ? this._texts.balanceTooLow : this._texts.playing;
+    if (ready && !this._hasPlayed) this._hint.show(this._texts.hint);
+    else this._hint.hide();
     // During a round the panel keeps the numbers the player bet with.
     if (resting || this._quotes.current === null) this._quotePanel.setQuote(this._quotes.current);
   }

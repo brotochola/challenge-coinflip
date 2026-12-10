@@ -6,7 +6,13 @@ export type GameTexts = {
   bet: string;
   multiplier: string;
   potentialWin: string;
+  /** Shown until the first bet of the visit. */
+  hint: string;
   play: string;
+  playing: string;
+  balanceTooLow: string;
+  won: string;
+  lost: string;
   reconnecting: string;
   finishingLastRound: string;
   slow: string;

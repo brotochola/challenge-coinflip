@@ -16,6 +16,9 @@
 .side img { width: 2.5rem; opacity: 0.7; transition: opacity 0.15s; }
 .side[aria-pressed='true'] { border-color: var(--chosen); box-shadow: 0 0 18px #2ee59d55, inset 0 0 18px #2ee59d1f; color: var(--text); }
 .side[aria-pressed='true'] img { opacity: 1; }
+.side.has-won { border-color: var(--gold); box-shadow: 0 0 26px #ffc83d99, inset 0 0 18px #ffc83d33; opacity: 1; }
+.side.has-lost { border-color: #6b6680; box-shadow: none; animation: shake 0.35s; }
+@keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) {
   .side { height: 3.25rem; }
@@ -42,7 +45,21 @@
 }
 @keyframes coin-in { from { opacity: 0; } }
 
-.coin-glow { position: absolute; inset: -80%; background: radial-gradient(closest-side, #6a35ff80, #5228ff2e 55%, transparent); }
+.coin-glow { position: absolute; inset: -80%; background: radial-gradient(closest-side, #6a35ff80, #5228ff2e 55%, transparent); transition: opacity 0.4s; }
+.coin.has-lost .coin-glow { opacity: 0.2; }
+/* The light of a win, behind the coin. Drawn by the browser: sharp at any size, and nothing to download. */
+.coin-rays {
+  position: absolute;
+  inset: -70%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#ffd45e 0 5deg, transparent 9deg 20deg, #b64dff 24deg 27deg, transparent 31deg 40deg);
+  -webkit-mask: radial-gradient(closest-side, #000c 40%, transparent);
+  mask: radial-gradient(closest-side, #000c 40%, transparent);
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.coin.has-won .coin-rays { opacity: 1; animation: rays-turn 24s linear infinite; }
+@keyframes rays-turn { from { transform: scale(0.6); animation-timing-function: cubic-bezier(0.1, 0.9, 0.3, 1); } 2% { transform: rotate(7deg); } to { transform: rotate(367deg); } }
 .coin-shadow {
   position: absolute;
   top: min(120%, 50% + 50cqh - 12%);

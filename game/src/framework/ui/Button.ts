@@ -11,6 +11,10 @@ export class Button extends UIElement<{ press: void }> {
     button.addEventListener('click', () => this.emit('press', undefined));
   }
 
+  set label(label: string) {
+    if (this._button.textContent !== label) this._button.textContent = label;
+  }
+
   set enabled(enabled: boolean) {
     this._button.disabled = !enabled;
   }

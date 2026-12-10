@@ -1,5 +1,5 @@
 import { Game } from '../framework/Game.ts';
-import { formatMoney } from '../framework/ui/format.ts';
+import { throwConfetti } from '../framework/ui/confetti.ts';
 import { Coin } from './Coin.ts';
 import { isCoinRound } from './CoinRound.ts';
 import type { CoinRound, Side } from './CoinRound.ts';
@@ -14,6 +14,7 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
     tails: { label: texts.tails, image: tailsImage },
   }, 'heads');
   private readonly _coin = new Coin({ heads: headsImage, tails: tailsImage });
+  private _stage!: HTMLElement;
 
   constructor() {
     super({
@@ -41,18 +42,29 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
   protected async createScene(stage: HTMLElement): Promise<void> {
     await this._coin.load();
     stage.prepend(this._coin.root);
+    this._stage = stage;
   }
 
   protected launch(): void {
+    this._sidePicker.outcome = null;
     this._coin.spin();
   }
 
   protected present(round: CoinRound): Promise<void> {
+    // After a reload the picker is back at its first side. The round knows which one was played.
+    this._sidePicker.side = round.pick;
     return this._coin.landOn(round.result);
   }
 
-  protected celebrate({ result, payout }: CoinRound): void {
-    this.say(payout > 0 ? texts.won(texts[result], formatMoney(payout)) : texts.lost(texts[result]));
+  protected nameResult(round: CoinRound): string {
+    return texts[round.result];
+  }
+
+  protected celebrate(round: CoinRound): void {
+    const won = round.payout > 0;
+    this._coin.react(won);
+    this._sidePicker.outcome = won ? 'won' : 'lost';
+    if (won) throwConfetti(this._stage);
   }
 
   protected cancelLaunch(): Promise<void> {

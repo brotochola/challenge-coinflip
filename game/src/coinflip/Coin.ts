@@ -57,7 +57,12 @@ export class Coin extends UIElement {
     });
     this._body = createNode('div', { class: 'coin-body' }, [createNode('div', { class: 'coin-rim' }), ...edge, ...this._faces]);
     this._flight = createNode('div', { class: 'coin-flight' }, [this._body]);
-    this.root.append(createNode('div', { class: 'coin-glow' }), this._shadow, this._flight);
+    this.root.append(
+      createNode('div', { class: 'coin-glow' }),
+      createNode('div', { class: 'coin-rays' }),
+      this._shadow,
+      this._flight,
+    );
   }
 
   /** Resolves when the pictures can be drawn. Showing the coin before that would show half a coin. */
@@ -65,8 +70,14 @@ export class Coin extends UIElement {
     await Promise.all(this._faces.map((face) => face.decode()));
   }
 
+  /** Lights up after a win, or loses its light after a loss, until the next flip. */
+  react(won: boolean): void {
+    this.root.classList.add(won ? 'has-won' : 'has-lost');
+  }
+
   /** Goes up and spins until it is told where to land. */
   spin(): void {
+    this.root.classList.remove('has-won', 'has-lost');
     this._spin = this._body.animate(
       { transform: [turned(this._restAngle), turned(this._restAngle + 360)] },
       { duration: 360 / SPIN_SPEED, iterations: Infinity },

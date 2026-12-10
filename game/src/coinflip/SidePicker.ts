@@ -26,12 +26,25 @@ export class SidePicker extends UIElement<{ change: Side }> {
     return this._side;
   }
 
+  set side(side: Side) {
+    this._choose(side);
+  }
+
   set enabled(enabled: boolean) {
     for (const button of this._buttons.values()) button.disabled = !enabled;
   }
 
+  /** Marks how the player's pick did. Null clears it. */
+  set outcome(outcome: 'won' | 'lost' | null) {
+    for (const [side, button] of this._buttons) {
+      button.classList.toggle('has-won', outcome === 'won' && side === this._side);
+      button.classList.toggle('has-lost', outcome === 'lost' && side === this._side);
+    }
+  }
+
   private _choose(side: Side): void {
     if (side === this._side) return;
+    this.outcome = null;
     this._side = side;
     this._render();
     this.emit('change', side);

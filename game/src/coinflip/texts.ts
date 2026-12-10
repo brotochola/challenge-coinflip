@@ -4,20 +4,21 @@ import { formatMultiplier } from '../framework/ui/format.ts';
 type CoinTexts = {
   heads: string;
   tails: string;
-  won(side: string, payout: string): string;
-  lost(side: string): string;
 };
 
 export const texts: GameTexts & CoinTexts = {
   heads: 'Heads',
   tails: 'Tails',
-  won: (side, payout) => `${side}! You won ${payout}`,
-  lost: (side) => `${side}. Better luck next time`,
   balance: 'Balance',
   bet: 'Bet',
   multiplier: 'Pays',
   potentialWin: 'To win',
+  hint: 'Pick a side and tap Flip',
   play: 'Flip',
+  playing: 'Flipping…',
+  balanceTooLow: 'Balance too low',
+  won: 'You won!',
+  lost: 'Better luck next time',
   reconnecting: 'Reconnecting…',
   finishingLastRound: 'Finishing your last flip',
   slow: 'Waiting for the server…',

@@ -45,6 +45,10 @@ export class BetSelector extends UIElement<{ change: number }> {
     return this._bet;
   }
 
+  set bet(bet: number) {
+    this._set(bet);
+  }
+
   /** The player cannot pick more than this. A courtesy: the server is the one that checks it. */
   set max(max: number) {
     this._max = max;

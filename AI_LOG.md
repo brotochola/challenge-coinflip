@@ -39,3 +39,15 @@ Each entry says what I asked, what came back, and whether I kept it, changed it 
 - **Asked:** whether the backend needs one.
 - **Got:** no. The brief gives us the server and asks only for the client.
 - **Kept.** What real money would need is in the decision log instead.
+
+## 6. The art
+
+- **Asked:** prompts for an image model, with a first one shared by all of them so the style would match.
+- **Got:** the tool looked at Draftea's public site, took the palette from its CSS, and wrote a base prompt plus one per image. I made the images with Gemini.
+- **Kept** all five images. I also asked whether the buttons needed art. The answer was no, with a mock-up in plain HTML and CSS to prove it, and I kept that look for the game.
+
+## 7. Tests for the recovery code
+
+- **Asked:** nothing specific. The tool wrote the tests together with the connection and the round.
+- **Got:** tests that passed, some of them for the wrong reason. They moved a fake clock 20 or 60 seconds in one jump, the connection looked dead, and the reconnection did the job that the code under test should have done. It showed up as tests that failed 1 time in 12.
+- **Changed:** time now moves second by second, and the suite was repeated dozens of times. The code was also broken on purpose in twelve ways, to check that a test fails for each one.

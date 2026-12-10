@@ -20,6 +20,7 @@ export const texts: GameTexts & CoinTexts = {
   won: 'You won!',
   lost: 'Better luck next time',
   turbo: 'Turbo: faster flips',
+  connecting: 'Connecting…',
   reconnecting: 'Reconnecting…',
   finishingLastRound: 'Finishing your last flip',
   slow: 'Waiting for the server…',

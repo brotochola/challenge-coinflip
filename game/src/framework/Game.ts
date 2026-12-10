@@ -11,6 +11,7 @@ import { BalancePanel } from './ui/BalancePanel.ts';
 import { BetSelector } from './ui/BetSelector.ts';
 import type { BetOptions } from './ui/BetSelector.ts';
 import { Button } from './ui/Button.ts';
+import { LoadingScreen } from './ui/LoadingScreen.ts';
 import { Message } from './ui/Message.ts';
 import { QuotePanel } from './ui/QuotePanel.ts';
 import { ResultPanel } from './ui/ResultPanel.ts';
@@ -52,6 +53,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   private readonly _playButton: Button;
   private readonly _turboButton: ToggleButton;
   private readonly _preferences = new Preferences();
+  private readonly _loading = new LoadingScreen(find('#loading'));
   private readonly _banner = new Message('banner');
   private readonly _toast = new Message('toast');
   private readonly _hint = new Message('hint');
@@ -241,6 +243,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   private _onStatus(status: ConnectionStatus): void {
     if (status === 'reconnecting') this._banner.show(this._texts.reconnecting);
     else this._banner.hide();
+    this._loading.say(status === 'reconnecting' ? this._texts.connecting : '');
     if (status === 'replaced') {
       const { title, text, takeOver } = this._texts.alerts.replaced;
       this._alert.show({ title, text, actions: [{ label: takeOver, onPress: () => this._connection.takeOver() }] });
@@ -266,6 +269,9 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   private _refreshControls(): void {
     const { state, balance, canPlay } = this._flow;
     const resting = state === 'idle' || state === 'settled';
+    // The last one is the first quote, unless there is a round from before to finish first.
+    const loaded = [this._sceneReady, state !== 'connecting', state !== 'connecting' && (this._quotes.current !== null || !resting)];
+    this._loading.progress = loaded.filter(Boolean).length / loaded.length;
     this._betSelector.max = balance;
     this._betSelector.enabled = resting;
     this.setControlsEnabled(resting);

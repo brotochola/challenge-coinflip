@@ -1,19 +1,32 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="is-loading">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0f0f0f" />
     <title>Coin Toss</title>
+    <link rel="icon" href="/src/coinflip/art/coin-heads.webp" />
     <link rel="stylesheet" href="/src/framework/ui/ui.css" />
     <link rel="stylesheet" href="/src/coinflip/coinflip.css" />
+    <!--
+      What the first flip needs, asked for now and not when the script or the styles get to it: on a
+      slow phone every step of that chain is a trip to the server of 150 ms.
+    -->
+    <link rel="preload" href="/src/coinflip/art/coin-relief.webp" as="image" />
+    <link rel="preload" href="/src/framework/ui/fonts/saira-800.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/framework/ui/fonts/saira-600.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
-    <!-- In the HTML, so that it is on screen before any script has been downloaded. -->
+    <!-- These two are in the HTML to be on screen before any script has been downloaded. -->
     <picture>
       <source media="(min-aspect-ratio: 1/1)" srcset="/src/coinflip/art/bg-landscape.webp" />
       <img class="background" src="/src/coinflip/art/bg-portrait.webp" alt="" />
     </picture>
+    <div id="loading" class="loading">
+      <p class="loading-title">Coin Toss</p>
+      <div class="loading-bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+      <p class="loading-text" role="status"></p>
+    </div>
     <main class="game">
       <header id="top" class="top"></header>
       <!-- The space the layout leaves for the scene. -->

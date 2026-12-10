@@ -128,6 +128,44 @@ html { font-size: clamp(16px, min(4.1vw, 1.9vh), 24px); }
   .game { overflow-y: auto; }
 }
 
+/*
+ * Loading. It waits over the picture of the game, and the game fades in where it was.
+ */
+
+.loading {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.25rem;
+  opacity: 0;
+  /* Late enough to see the bar reach the end. */
+  transition: opacity 0.2s 0.15s;
+  pointer-events: none;
+}
+.is-loading .loading { opacity: 1; }
+.loading-title { font-size: 2.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; text-shadow: 0 0 28px #8a20ff; }
+.loading-bar { width: min(16rem, 70vw); height: 0.625rem; border-radius: 0.3125rem; background: #0f0f0fb3; box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
+.loading-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(100deg, var(--violet), var(--magenta));
+  transform: scaleX(0.1);
+  transform-origin: left;
+  transition: transform 0.2s ease-out;
+  /* Until the script arrives there is nobody to say how much is left, so it moves slower and slower. */
+  animation: loading-script 4s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+@keyframes loading-script { from { transform: scaleX(0.02); } to { transform: scaleX(0.68); } }
+/* The space is there from the start, so nothing moves when there is something to say. */
+.loading-text { min-height: 1.25rem; color: #d3cee4; }
+
+.game { transition: opacity 0.2s 0.15s; }
+.is-loading .game { opacity: 0; pointer-events: none; }
+
 /* Controls */
 
 .balance { margin-right: auto; }

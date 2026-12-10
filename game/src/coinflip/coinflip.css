@@ -66,29 +66,4 @@
 .coin-rays::after { background: repeating-conic-gradient(#ffd45e 0 4deg, transparent 9deg 31deg, #ffd45e 36deg); }
 .coin.has-won .coin-rays::before, .coin.has-won .coin-rays::after { animation-play-state: running; }
 @keyframes rays-turn { to { transform: rotate(1turn); } }
-.coin-shadow {
-  position: absolute;
-  top: min(120%, 50% + 50cqh - 12%);
-  left: 12.5%;
-  width: 75%;
-  height: 9%;
-  background: radial-gradient(closest-side, #000c, transparent);
-}
-.coin-flight { position: absolute; inset: 0; perspective: calc(var(--size) * 4); }
-.coin-body { position: absolute; inset: 0; transform: rotateX(12deg); transform-style: preserve-3d; }
-
-.coin-face, .coin-edge { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
-.coin-face { backface-visibility: hidden; }
-.coin-heads { transform: translateZ(calc(var(--thickness) / 2)); }
-.coin-tails { transform: rotateX(180deg) translateZ(calc(var(--thickness) / 2)); }
-/* Lit from the front: brighter in the middle, like any round thing seen from the side. */
-.coin-edge { background: linear-gradient(90deg, #5d3f0c, #b98a2c 25%, #f3d583 50%, #b98a2c 75%, #5d3f0c); transform: translateZ(calc(var(--thickness) * var(--depth))); }
-/* Exactly edge-on, flat discs are lines. This strip across the coin is what is seen between them. */
-.coin-rim {
-  position: absolute;
-  top: calc(50% - var(--thickness) / 2);
-  width: 100%;
-  height: var(--thickness);
-  background: linear-gradient(90deg, #5d3f0c, #b98a2c 25%, #f3d583 50%, #b98a2c 75%, #5d3f0c);
-  transform: rotateX(90deg);
-}
+.coin-canvas { position: absolute; pointer-events: none; }

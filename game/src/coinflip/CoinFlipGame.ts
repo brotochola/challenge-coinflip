@@ -6,14 +6,21 @@ import type { CoinRound, Side } from './CoinRound.ts';
 import { SidePicker } from './SidePicker.ts';
 import { texts } from './texts.ts';
 import headsImage from './art/coin-heads.webp';
+import headsNormal from './art/heads-normal.webp';
+import headsTint from './art/heads-tint.webp';
 import tailsImage from './art/coin-tails.webp';
+import tailsNormal from './art/tails-normal.webp';
+import tailsTint from './art/tails-tint.webp';
 
 export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
   private readonly _sidePicker = new SidePicker({
     heads: { label: texts.heads, image: headsImage },
     tails: { label: texts.tails, image: tailsImage },
   }, 'heads');
-  private readonly _coin = new Coin({ heads: headsImage, tails: tailsImage });
+  private readonly _coin = new Coin({
+    heads: { normal: headsNormal, tint: headsTint },
+    tails: { normal: tailsNormal, tint: tailsTint },
+  });
   private _stage!: HTMLElement;
 
   constructor() {
@@ -42,6 +49,7 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
   protected async createScene(stage: HTMLElement): Promise<void> {
     await this._coin.load();
     stage.prepend(this._coin.root);
+    this._coin.start();
     this._stage = stage;
   }
 

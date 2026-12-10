@@ -92,7 +92,7 @@ html { font-size: clamp(16px, min(4.1vw, 1.9vh), 24px); }
 
 /* Wider than the picture, such as a tablet: it overflows from below instead, to keep the floodlights in view. */
 @media (min-aspect-ratio: 5/8) {
-  .background { --look-up: 7.4%; height: 108%; object-position: 50% 22%; }
+  .background { --look-up: 7.3%; height: 109%; object-position: 50% 22%; }
 }
 
 @media (min-aspect-ratio: 1/1) {

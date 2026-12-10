@@ -1,0 +1,21 @@
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 60px;
+  padding: 0 14px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 19px;
+  font-weight: 800;
+}
+.side img { width: 40px; opacity: 0.7; transition: opacity 0.15s; }
+.side[aria-pressed='true'] { border-color: var(--chosen); box-shadow: 0 0 18px #2ee59d55, inset 0 0 18px #2ee59d1f; color: var(--text); }
+.side[aria-pressed='true'] img { opacity: 1; }
+
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) {
+  .side { height: 52px; }
+}

@@ -1,0 +1,189 @@
+@font-face { font-family: Saira; font-weight: 600; font-display: swap; src: url('./fonts/saira-600.woff2') format('woff2'); }
+@font-face { font-family: Saira; font-weight: 800; font-display: swap; src: url('./fonts/saira-800.woff2') format('woff2'); }
+
+:root {
+  --night: #0f0f0f;
+  --panel: #1a1822;
+  --line: #35304a;
+  --raised: #2c2740;
+  --text: #fff;
+  --muted: #a9a3bf;
+  --violet: #5228ff;
+  --magenta: #ae18ff;
+  --chosen: #2ee59d;
+  --gold: #ffc83d;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--night);
+  color: var(--text);
+  font: 600 16px/1.1 Saira, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  /* No wait for a double tap, and no zoom when the player taps fast. */
+  touch-action: manipulation;
+  transition: opacity 0.15s, border-color 0.15s, background-color 0.15s, transform 0.08s;
+}
+button:active:not(:disabled) { transform: scale(0.96); }
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+strong { font-weight: 800; }
+.label { color: var(--muted); }
+
+/* Layout: one column in portrait; the stage next to the controls in landscape. */
+
+.background { position: fixed; top: -8%; left: 0; width: 100%; height: 100%; object-fit: cover; }
+#scene { position: fixed; inset: 0; display: block; }
+
+.game {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  max-width: 480px;
+  height: 100dvh;
+  margin: 0 auto;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+}
+.top { display: flex; align-items: center; gap: 10px; z-index: 1; }
+.stage { position: relative; min-height: 0; }
+.controls { display: grid; gap: 12px; }
+
+@media (min-aspect-ratio: 1/1) {
+  .background { top: 0; }
+  .game {
+    grid-template: auto 1fr / 1fr min(42vw, 400px);
+    column-gap: 24px;
+    max-width: none;
+    padding: 12px max(24px, 4vw, env(safe-area-inset-right)) 12px max(24px, 4vw, env(safe-area-inset-left));
+  }
+  .top { grid-column: 1 / -1; }
+  .controls { align-self: center; gap: clamp(7px, 2vh, 16px); }
+}
+
+/* A phone lying down: every pixel of height counts, so the top bar goes over the stage. */
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) {
+  .game { grid-template: 1fr / 1fr 350px; }
+  .top { grid-area: 1 / 1; align-self: start; }
+  .stage { grid-area: 1 / 1; }
+  .controls { grid-area: 1 / 2; }
+}
+
+/* Controls */
+
+.balance { margin-right: auto; }
+.balance .label { display: block; margin-bottom: 3px; font-size: 13px; }
+.balance strong { display: inline-block; transform-origin: left; font-size: 26px; }
+
+.toggle {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #0f0f0fb3;
+}
+.toggle svg { width: 22px; height: 22px; fill: var(--muted); }
+.toggle[aria-pressed='true'] { border-color: var(--chosen); }
+.toggle[aria-pressed='true'] svg { fill: var(--chosen); }
+
+.bet { display: grid; gap: inherit; }
+.bet-row {
+  display: grid;
+  grid-template-columns: 56px 1fr 56px;
+  place-items: center;
+  height: 56px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--panel);
+}
+.bet-step { width: 48px; height: 48px; border-radius: 50%; background: var(--raised); font-size: 26px; font-weight: 800; }
+.bet-amount { text-align: center; }
+.bet-amount .label { display: block; font-size: 12px; }
+.bet-amount strong { font-size: 23px; }
+.bet-shortcuts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.bet-shortcut { height: 44px; border: 1px solid var(--line); border-radius: 22px; background: #0f0f0fb3; color: var(--muted); font-size: 17px; }
+.bet-shortcut[aria-pressed='true'] { border-color: var(--violet); background: #5228ff40; color: var(--text); }
+
+.quote { display: flex; justify-content: space-between; padding: 2px 6px; border-radius: 8px; }
+.quote strong { margin-left: 6px; color: var(--text); font-size: 24px; }
+.quote .win { color: var(--gold); }
+
+.main-button {
+  height: 64px;
+  border-radius: 32px;
+  background: linear-gradient(100deg, var(--violet), var(--magenta));
+  box-shadow: 0 6px 26px #8a20ff73, inset 0 2px 0 #ffffff40, inset 0 -4px 0 #0000002e;
+  font-size: 27px;
+  font-weight: 800;
+}
+.main-button.is-waiting { opacity: 0.75; }
+
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) {
+  .bet-row { height: 52px; }
+  .main-button { height: 56px; }
+}
+
+/* Messages. Inside the stage, so they never cover the controls. */
+
+.banner, .toast {
+  position: absolute;
+  left: 50%;
+  width: max-content;
+  max-width: 100%;
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #1a1822f2;
+  text-align: center;
+  line-height: 1.25;
+  opacity: 0;
+  transform: translate(-50%, -12px);
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+}
+.banner { top: 10px; color: var(--gold); }
+.toast { top: 58px; }
+.banner.is-shown, .toast.is-shown { opacity: 1; transform: translate(-50%, 0); }
+/* A drop that is fixed at once is not worth a message. */
+.banner.is-shown { transition-delay: 0.5s; }
+
+.alert { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; padding: 24px; background: #07060bcc; }
+.alert[hidden] { display: none; }
+.alert-box {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 360px);
+  padding: 26px 22px 22px;
+  border: 1px solid #5a3dff80;
+  border-radius: 24px;
+  background: linear-gradient(170deg, #271c52, var(--panel) 55%);
+  box-shadow: 0 18px 60px #5228ff59;
+  text-align: center;
+  animation: alert-in 0.22s ease-out;
+}
+.alert-box h2 { font-size: 24px; font-weight: 800; }
+.alert-box p { color: #d3cee4; font-size: 17px; line-height: 1.35; }
+.alert-actions { display: grid; gap: 10px; margin-top: 6px; }
+.alert-actions button { height: 52px; border-radius: 26px; background: var(--raised); font-size: 19px; font-weight: 800; }
+.alert-actions button:first-child { background: linear-gradient(100deg, var(--violet), var(--magenta)); }
+@keyframes alert-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { animation: none !important; transition: none !important; }
+}

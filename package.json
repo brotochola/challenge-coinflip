@@ -17,6 +17,7 @@
     "demo": "node scripts/demo.ts",
     "seed": "node scripts/seed.ts",
     "build:game": "vite build game",
+    "test:game": "node --test \"game/test/**/*.test.ts\"",
     "typecheck:game": "tsc -p game && tsc -p game/tsconfig.node.json"
   },
   "dependencies": {

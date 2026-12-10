@@ -12,8 +12,8 @@ const LIFT_MS = { normal: 620, fast: 240 };
 const CATCH_MS = 380;
 /** How far the camera goes, in heights of the screen. Enough to leave the stadium behind. */
 const CLIMB = 0.32;
-/** Where it lands, in heights of the screen from the top. */
-const LANDING = 0.72;
+/** Where the middle of the centre circle is, in heights of the screen from the top. */
+const CENTER_CIRCLE = 0.72;
 const FADE_MS = 220;
 /** As long as the message that comes with it. Light that never stops only uses up the battery. */
 const WIN_LIGHT_MS = 4_000;
@@ -21,7 +21,7 @@ const WIN_LIGHT_MS = 4_000;
 type CoinEvents = {
   /** It hit the pitch, this hard, from 0 to 1. */
   hit: number;
-  /** The camera went after it. Everything behind the coin has to be this many pixels lower. */
+  /** The camera went after it. Everything behind the coin has to be this many pixels lower, or higher if negative. */
   camera: number;
 };
 
@@ -171,8 +171,9 @@ export class Coin extends UIElement<CoinEvents> {
     this._scene.resize(canvas.width, canvas.height);
     const stage = { x: x - canvas.x, y: y - canvas.y, width, height };
     this._climb = isCalm ? 0 : window.innerHeight * CLIMB;
-    // In the centre circle of the picture, and always over the controls.
-    const landing = Math.min(window.innerHeight * LANDING, bottom - height * 0.08) - canvas.y;
-    this._scene.place(this._places, stage, this.root.offsetWidth / 2, landing, this._climb);
+    const radius = this.root.offsetWidth / 2;
+    // In the centre circle of the picture, and never over the controls, not even when it bounces.
+    const landing = Math.min(window.innerHeight * CENTER_CIRCLE, bottom - radius * 0.5) - canvas.y;
+    this._scene.place(this._places, stage, radius, landing, this._climb);
   }
 }

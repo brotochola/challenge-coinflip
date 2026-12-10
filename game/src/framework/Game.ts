@@ -137,7 +137,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     return this._turboButton.isOn;
   }
 
-  /** Takes the picture behind the game this many pixels down, as if a camera had gone up. */
+  /** Takes the picture behind the game this many pixels down, as if a camera had gone up, or up if negative. */
   protected lookUp(pixels: number): void {
     this._background.style.transform = `translateY(${pixels}px)`;
   }

@@ -60,8 +60,8 @@ strong { font-weight: 800; }
 html { font-size: clamp(16px, min(4.1vw, 1.9vh), 24px); }
 
 /*
- * The picture behind everything, with a sky over it for when the camera goes up. It fades into the sky
- * at the top, and that part is out of the screen until then.
+ * The picture behind everything, with a sky over it for when the camera goes up. Both ends of it fade,
+ * into the sky and into the night, so its edges are never seen when it moves.
  */
 .background { position: fixed; inset: 0; will-change: transform; }
 .background::before {
@@ -84,8 +84,8 @@ html { font-size: clamp(16px, min(4.1vw, 1.9vh), 24px); }
   width: 100%;
   height: var(--height);
   object-fit: cover;
-  -webkit-mask: linear-gradient(transparent, #000 8%);
-  mask: linear-gradient(transparent, #000 8%);
+  -webkit-mask: linear-gradient(transparent, #000 8% 92%, transparent);
+  mask: linear-gradient(transparent, #000 8% 92%, transparent);
 }
 
 .game {

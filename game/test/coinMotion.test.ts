@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Quat, Vec3 } from 'ogl';
-import { catchInTheAir, fall, follow, lift, planLanding, PITCH_UP, rise, spunAngle, touchingHeight } from '../src/coinflip/coinMotion.ts';
+import { catchInTheAir, fall, follow, lift, LOOK_DOWN, planLanding, PITCH_UP, rise, spunAngle, touchingHeight } from '../src/coinflip/coinMotion.ts';
 import type { Move, Places, Pose } from '../src/coinflip/coinMotion.ts';
 import type { Side } from '../src/coinflip/CoinRound.ts';
 import { HALF_THICKNESS } from '../src/coinflip/coinMesh.ts';
@@ -138,5 +138,9 @@ test('the camera gets to the coin at the top, never passes it, and takes the sam
     assert.ok(Math.abs(camera - 1) < 0.06, `it ends at ${camera}`);
     for (let time = 0; time < 1000; time += frame) camera = follow(camera, pose(), places, frame);
     assert.equal(camera, 0);
+    const down = fall(coin, 0, 'heads', 0, places);
+    down.pose(coin, down.duration);
+    for (let time = 0; time < 1000; time += frame) camera = follow(camera, coin, places, frame);
+    assert.ok(Math.abs(camera + LOOK_DOWN) < 0.02, `on the pitch it ends at ${camera}`);
   }
 });

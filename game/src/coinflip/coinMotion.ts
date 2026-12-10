@@ -40,8 +40,13 @@ const WOBBLE_MS = 420;
 /** The wobble starts before the last bounce ends, or the two would look like separate things. */
 const WOBBLE_EARLY_MS = 110;
 const ON_THE_PITCH_MS = 90;
-/** How late the camera is. If it moved exactly with the coin, the coin would look still. */
-const CAMERA_LAG_MS = 90;
+/**
+ * How late the camera is. If it moved exactly with the coin, the coin would look still. On the way down
+ * it hurries, to be there when the coin hits the pitch.
+ */
+const CAMERA_LAG_MS = { up: 90, down: 35 };
+/** How far down the camera looks for a coin on the pitch, next to how far up it goes. */
+export const LOOK_DOWN = 0.25;
 /** The axis it flips around is a little tilted, as in a real throw. */
 const ROLL = -9;
 
@@ -186,13 +191,14 @@ export function catchInTheAir(coin: Pose, angle: number, side: Side, places: Pla
 }
 
 /**
- * How far up the camera is, `elapsed` milliseconds later: 0 is in front of the player, and 1 is level
- * with the coin at the top. It goes after the coin, always a bit late. It never looks down, because the
- * pitch is in view already.
+ * How far up the camera is, `elapsed` milliseconds later: 0 is in front of the player, 1 is level with
+ * the coin at the top, and it goes a bit under 0 for a coin on the pitch. It goes after the coin, always
+ * a bit late.
  */
-export function follow(camera: number, { position }: Pose, { hero, top }: Places, elapsed: number): number {
-  const coin = Math.max(0, (position.y - hero.y) / (top.y - hero.y));
-  const next = coin + (camera - coin) * Math.exp(-elapsed / CAMERA_LAG_MS);
+export function follow(camera: number, { position }: Pose, { hero, top, pitch }: Places, elapsed: number): number {
+  const height = position.y - hero.y;
+  const coin = height > 0 ? height / (top.y - hero.y) : -LOOK_DOWN * Math.min(1, height / (pitch.y - hero.y));
+  const next = coin + (camera - coin) * Math.exp(-elapsed / CAMERA_LAG_MS[coin > camera ? 'up' : 'down']);
   return Math.abs(next - coin) < 0.0005 ? coin : next;
 }
 

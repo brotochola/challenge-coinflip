@@ -101,3 +101,14 @@ export async function connected(client: TestClient): Promise<void> {
   client.connection.connect();
   await until(() => client.connection.status === 'ready', 'the client is connected');
 }
+
+/**
+ * Moves the clock the way time really passes: in steps, with room for messages to travel in between.
+ * One big jump would look like a dead connection, because no pong could arrive during it.
+ */
+export async function letPass(server: TestServer, seconds: number): Promise<void> {
+  for (let left = seconds; left > 0; left -= 4) {
+    server.clock.advance(Math.min(left, 4) * 1_000);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}

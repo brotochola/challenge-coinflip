@@ -40,6 +40,8 @@ const WOBBLE_MS = 420;
 /** The wobble starts before the last bounce ends, or the two would look like separate things. */
 const WOBBLE_EARLY_MS = 110;
 const ON_THE_PITCH_MS = 90;
+/** How late the camera is. If it moved exactly with the coin, the coin would look still. */
+const CAMERA_LAG_MS = 90;
 /** The axis it flips around is a little tilted, as in a real throw. */
 const ROLL = -9;
 
@@ -181,6 +183,17 @@ export function catchInTheAir(coin: Pose, angle: number, side: Side, places: Pla
       turnBy(coin, Z, ROLL * (1 - u));
     },
   };
+}
+
+/**
+ * How far up the camera is, `elapsed` milliseconds later: 0 is in front of the player, and 1 is level
+ * with the coin at the top. It goes after the coin, always a bit late. It never looks down, because the
+ * pitch is in view already.
+ */
+export function follow(camera: number, { position }: Pose, { hero, top }: Places, elapsed: number): number {
+  const coin = Math.max(0, (position.y - hero.y) / (top.y - hero.y));
+  const next = coin + (camera - coin) * Math.exp(-elapsed / CAMERA_LAG_MS);
+  return Math.abs(next - coin) < 0.0005 ? coin : next;
 }
 
 /** In front of the player, still but alive: it sways a little, and the lights run over the metal. */

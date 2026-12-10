@@ -44,7 +44,7 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
     await this._coin.load();
     stage.prepend(this._coin.root);
     this._coin.start();
-    this._coin.on('flying', (flying) => this.lookUp(flying));
+    this._coin.on('camera', (pixels) => this.lookUp(pixels));
     this._stage = stage;
   }
 

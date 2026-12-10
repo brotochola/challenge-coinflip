@@ -12,6 +12,10 @@ const FIELD_OF_VIEW = 28;
  */
 const RESOLUTION = 2;
 
+/** How big the coin looks in each place, next to its size in front of the player. */
+const TOP_SCALE = 0.8;
+const PITCH_SCALE = 0.72;
+
 type Area = { x: number; y: number; width: number; height: number };
 
 /**
@@ -27,6 +31,7 @@ export class CoinScene {
   private readonly _pitch: Mesh;
   private readonly _coinAxis = new Vec3();
   private readonly _coinHeight = { value: 0 };
+  private _climb = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this._renderer = new Renderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, dpr: RESOLUTION });
@@ -85,9 +90,10 @@ export class CoinScene {
 
   /**
    * Works out the places of the flip for a layout: the coin in the middle of `stage` with that
-   * `radius`, and the pitch at its bottom. In CSS pixels, relative to the canvas.
+   * `radius`, and the pitch `landing` pixels down. When the camera is at the top with the coin, the pitch has gone
+   * `climb` down. Everything in CSS pixels, relative to the canvas.
    */
-  place(places: Places, stage: Area, radius: number): void {
+  place(places: Places, stage: Area, radius: number, landing: number, climb: number): void {
     const { width, height } = this._renderer;
     const distance = height / 2 / Math.tan((FIELD_OF_VIEW * Math.PI) / 360) / radius;
     this._camera.perspective({ aspect: width / height });
@@ -98,8 +104,10 @@ export class CoinScene {
     const at = (y: number, scale: number): [number, number, number] =>
       [(centerX - width / 2) / radius / scale, (height / 2 - y) / radius / scale, distance * (1 - 1 / scale)];
     places.hero.set(...at(stage.y + stage.height / 2, 1));
-    places.top.set(...at(stage.y + radius * 0.75, 0.8));
-    places.pitch.set(...at(stage.y + stage.height * 0.92, 0.72));
+    places.top.set(...at(stage.y + stage.height * 0.3, TOP_SCALE));
+    places.pitch.set(...at(landing, PITCH_SCALE));
+    this._climb = climb / radius / PITCH_SCALE;
+    places.top.y += this._climb;
     this._pitch.position.copy(places.pitch);
   }
 
@@ -108,7 +116,9 @@ export class CoinScene {
     this._renderer.gl.canvas.removeAttribute('style');
   }
 
-  draw({ position, quaternion }: Pose): void {
+  /** `camera` is how far up it is, from 0 to 1. */
+  draw({ position, quaternion }: Pose, camera: number): void {
+    this._camera.position.y = camera * this._climb;
     this._coin.position.copy(position);
     this._coin.quaternion.copy(quaternion);
     this._coinAxis.set(0, 0, 1).applyQuaternion(quaternion);

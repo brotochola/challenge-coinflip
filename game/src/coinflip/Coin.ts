@@ -1,14 +1,19 @@
 import { Quat, Vec3 } from 'ogl';
+import { isCalm } from '../framework/calm.ts';
 import { createNode, UIElement } from '../framework/ui/UIElement.ts';
 import type { Side } from './CoinRound.ts';
 import { CoinScene } from './coinScene.ts';
-import { catchInTheAir, fall, lift, rise, RISE_MS, spunAngle, sway } from './coinMotion.ts';
+import { catchInTheAir, fall, follow, lift, rise, RISE_MS, spunAngle, sway } from './coinMotion.ts';
 import type { Move, Places, Pose } from './coinMotion.ts';
 
 /** With a fast answer the coin would come down as soon as it got there, and nobody would hold their breath. */
 const SHORTEST_FLIGHT_MS = { normal: RISE_MS + 300, fast: 200 };
 const LIFT_MS = { normal: 620, fast: 240 };
 const CATCH_MS = 380;
+/** How far the camera goes, in heights of the screen. Enough to leave the stadium behind. */
+const CLIMB = 0.32;
+/** Where it lands, in heights of the screen from the top. */
+const LANDING = 0.72;
 const FADE_MS = 220;
 /** As long as the message that comes with it. Light that never stops only uses up the battery. */
 const WIN_LIGHT_MS = 4_000;
@@ -16,8 +21,8 @@ const WIN_LIGHT_MS = 4_000;
 type CoinEvents = {
   /** It hit the pitch, this hard, from 0 to 1. */
   hit: number;
-  /** True when it goes up, false when it starts to come down. */
-  flying: boolean;
+  /** The camera went after it. Everything behind the coin has to be this many pixels lower. */
+  camera: number;
 };
 
 /**
@@ -37,6 +42,9 @@ export class Coin extends UIElement<CoinEvents> {
   /** Ends whatever `landOn` is waiting for. */
   private _next: (() => void) | null = null;
   private _fast = false;
+  private _camera = 0;
+  private _climb = 0;
+  private _lastFrame = performance.now();
   private _lightTimer = 0;
 
   constructor(reliefUrl: string) {
@@ -66,7 +74,8 @@ export class Coin extends UIElement<CoinEvents> {
 
     const frame = (now: number) => {
       this._advance(now);
-      this._scene.draw(this._pose);
+      this._moveCamera(now);
+      this._scene.draw(this._pose, this._camera);
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
@@ -84,7 +93,6 @@ export class Coin extends UIElement<CoinEvents> {
     this.root.classList.remove('has-won', 'has-lost');
     this._fast = fast;
     this._begin(rise(this._pose, this._side, this._places));
-    this.emit('flying', true);
   }
 
   /** Shows the rest of this flip in a hurry, from wherever it is. It changes the time, never the result. */
@@ -99,7 +107,6 @@ export class Coin extends UIElement<CoinEvents> {
     while (this._moveTime < SHORTEST_FLIGHT_MS[this._fast ? 'fast' : 'normal']) await this._pause(20);
     const angle = spunAngle(before, this._moveTime);
     this._side = side;
-    this.emit('flying', false);
     if (this._fast) {
       await this._play(catchInTheAir(this._pose, angle, side, this._places, CATCH_MS));
     } else {
@@ -118,7 +125,6 @@ export class Coin extends UIElement<CoinEvents> {
    */
   async cancelSpin(): Promise<void> {
     const fade = this._canvas.animate({ opacity: [1, 0] }, { duration: FADE_MS, fill: 'forwards' });
-    this.emit('flying', false);
     await fade.finished;
     this._begin(sway(this._side, this._places));
     await this._canvas.animate({ opacity: [0, 1] }, { duration: FADE_MS }).finished;
@@ -150,12 +156,23 @@ export class Coin extends UIElement<CoinEvents> {
     if (time === duration) this._next?.();
   }
 
+  private _moveCamera(now: number): void {
+    const camera = follow(this._camera, this._pose, this._places, now - this._lastFrame);
+    this._lastFrame = now;
+    if (camera === this._camera) return;
+    this._camera = camera;
+    this.emit('camera', camera * this._climb);
+  }
+
   /** CSS decides where the canvas is and how big the coin looks. The scene follows. */
   private _layout(): void {
     const canvas = this._canvas.getBoundingClientRect();
-    const { x, y, width, height } = this.root.parentElement!.getBoundingClientRect();
+    const { x, y, width, height, bottom } = this.root.parentElement!.getBoundingClientRect();
     this._scene.resize(canvas.width, canvas.height);
     const stage = { x: x - canvas.x, y: y - canvas.y, width, height };
-    this._scene.place(this._places, stage, this.root.offsetWidth / 2);
+    this._climb = isCalm ? 0 : window.innerHeight * CLIMB;
+    // In the centre circle of the picture, and always over the controls.
+    const landing = Math.min(window.innerHeight * LANDING, bottom - height * 0.08) - canvas.y;
+    this._scene.place(this._places, stage, this.root.offsetWidth / 2, landing, this._climb);
   }
 }

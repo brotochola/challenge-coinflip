@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Quat, Vec3 } from 'ogl';
-import { catchInTheAir, fall, lift, planLanding, PITCH_UP, rise, spunAngle, touchingHeight } from '../src/coinflip/coinMotion.ts';
+import { catchInTheAir, fall, follow, lift, planLanding, PITCH_UP, rise, spunAngle, touchingHeight } from '../src/coinflip/coinMotion.ts';
 import type { Move, Places, Pose } from '../src/coinflip/coinMotion.ts';
 import type { Side } from '../src/coinflip/CoinRound.ts';
 import { HALF_THICKNESS } from '../src/coinflip/coinMesh.ts';
@@ -120,5 +120,23 @@ test('starts to land at the speed it was spinning, ends stopped, and never turns
         for (let u = 0.05; u <= 1; u += 0.05) assert.ok(at(u) > at(u - 0.05));
       }
     }
+  }
+});
+
+test('the camera gets to the coin at the top, never passes it, and takes the same at any frame rate', () => {
+  for (const frame of [1000 / 120, FRAME_MS, 1000 / 24]) {
+    const coin = pose();
+    const up = rise(coin, 'heads', places);
+    let camera = 0;
+    for (let time = frame; time <= 1000; time += frame) {
+      up.pose(coin, time);
+      const before = camera;
+      camera = follow(camera, coin, places, frame);
+      if (time <= 420) assert.ok(camera >= before && camera <= 1, `${camera} after ${time} ms`);
+    }
+    // Up there the coin bobs a little, and the camera with it.
+    assert.ok(Math.abs(camera - 1) < 0.06, `it ends at ${camera}`);
+    for (let time = 0; time < 1000; time += frame) camera = follow(camera, pose(), places, frame);
+    assert.equal(camera, 0);
   }
 });

@@ -17,6 +17,7 @@ import { QuotePanel } from './ui/QuotePanel.ts';
 import { ResultPanel } from './ui/ResultPanel.ts';
 import { ToggleButton } from './ui/ToggleButton.ts';
 import { turboIcon } from './ui/icons.ts';
+import { isCalm } from './calm.ts';
 import { Preferences } from './Preferences.ts';
 
 /** When a wait is long enough to say something about it. */
@@ -54,6 +55,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   private readonly _turboButton: ToggleButton;
   private readonly _preferences = new Preferences();
   private readonly _loading = new LoadingScreen(find('#loading'));
+  private readonly _background = find('.background');
   private readonly _banner = new Message('banner');
   private readonly _toast = new Message('toast');
   private readonly _hint = new Message('hint');
@@ -106,6 +108,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   protected abstract cancelLaunch(): Promise<void>;
 
   async start(): Promise<void> {
+    document.documentElement.classList.toggle('is-calm', isCalm);
     find('#top').append(this._balancePanel.root, this._turboButton.root);
     find('#controls').append(
       ...this.createControls(),
@@ -134,9 +137,9 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     return this._turboButton.isOn;
   }
 
-  /** Moves the picture behind the game, as if a camera followed what the scene throws in the air. */
-  protected lookUp(up: boolean): void {
-    find('.background').classList.toggle('is-looking-up', up);
+  /** Takes the picture behind the game this many pixels down, as if a camera had gone up. */
+  protected lookUp(pixels: number): void {
+    this._background.style.transform = `translateY(${pixels}px)`;
   }
 
   /** A short message over the stage. */

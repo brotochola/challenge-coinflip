@@ -22,7 +22,7 @@ html, body {
   overscroll-behavior: none;
   background: var(--night);
   color: var(--text);
-  font: 600 16px/1.1 Saira, system-ui, sans-serif;
+  font: 600 1rem/1.1 Saira, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -45,7 +45,14 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 strong { font-weight: 800; }
 .label { color: var(--muted); }
 
-/* Layout: one column in portrait; the stage next to the controls in landscape. */
+/*
+ * Layout: one column in portrait, the stage next to the controls in landscape.
+ *
+ * Every size below is in rem, so this one number scales the whole interface. 16px is right for a
+ * phone, and it never goes lower: the buttons would be too small for a finger.
+ */
+
+html { font-size: clamp(16px, min(4.1vw, 1.9vh), 24px); }
 
 .background { position: fixed; top: -8%; left: 0; width: 100%; height: 100%; object-fit: cover; }
 #scene { position: fixed; inset: 0; display: block; }
@@ -53,90 +60,108 @@ strong { font-weight: 800; }
 .game {
   position: relative;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  max-width: 480px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-width: 30rem;
   height: 100dvh;
   margin: 0 auto;
-  padding: calc(12px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+  padding: calc(0.75rem + env(safe-area-inset-top)) 1rem calc(1.125rem + env(safe-area-inset-bottom));
 }
-.top { display: flex; align-items: center; gap: 10px; z-index: 1; }
-.stage { position: relative; min-height: 0; }
-.controls { display: grid; gap: 12px; }
+.top { display: flex; align-items: center; gap: 0.625rem; z-index: 1; }
+.stage { position: relative; }
+.controls { display: grid; gap: 0.75rem; }
+
+/* Wider than the picture, such as a tablet: it overflows from below instead, to keep the floodlights in view. */
+@media (min-aspect-ratio: 5/8) {
+  .background { top: 0; object-position: 50% 22%; }
+}
 
 @media (min-aspect-ratio: 1/1) {
-  .background { top: 0; }
+  html { font-size: clamp(16px, min(1.3vw, 2.1vh), 28px); }
+  .background { object-position: 50% 50%; }
   .game {
-    grid-template: auto 1fr / 1fr min(42vw, 400px);
-    column-gap: 24px;
-    max-width: none;
-    padding: 12px max(24px, 4vw, env(safe-area-inset-right)) 12px max(24px, 4vw, env(safe-area-inset-left));
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(17rem, 42vw, 25rem);
+    column-gap: 1.5rem;
+    /* On a very wide screen, the coin and the buttons stay within the same glance. */
+    max-width: 190vh;
+    padding: 0.75rem max(1.5rem, 4vw, env(safe-area-inset-right)) 0.75rem max(1.5rem, 4vw, env(safe-area-inset-left));
   }
   .top { grid-column: 1 / -1; }
-  .controls { align-self: center; gap: clamp(7px, 2vh, 16px); }
+  .controls { align-self: center; gap: clamp(0.4375rem, 2vh, 1rem); }
 }
 
 /* A phone lying down: every pixel of height counts, so the top bar goes over the stage. */
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) {
-  .game { grid-template: 1fr / 1fr 350px; }
+  .game {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(17rem, 44vw, 22rem);
+    column-gap: 1rem;
+    max-width: none;
+    padding-left: max(1rem, 3vw, env(safe-area-inset-left));
+    padding-right: max(1rem, 3vw, env(safe-area-inset-right));
+  }
   .top { grid-area: 1 / 1; align-self: start; }
   .stage { grid-area: 1 / 1; }
   .controls { grid-area: 1 / 2; }
 }
 
+/* Too small for everything at once: it scrolls, so no button is ever out of reach. */
+@media (max-height: 400px) and (max-aspect-ratio: 1/1), (max-height: 290px) {
+  .game { overflow-y: auto; }
+}
+
 /* Controls */
 
 .balance { margin-right: auto; }
-.balance .label { display: block; margin-bottom: 3px; font-size: 13px; }
-.balance strong { display: inline-block; transform-origin: left; font-size: 26px; }
+.balance .label { display: block; margin-bottom: 0.1875rem; font-size: 0.8125rem; }
+.balance strong { display: inline-block; transform-origin: left; font-size: 1.625rem; }
 
 .toggle {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
   border: 1px solid var(--line);
   border-radius: 50%;
   background: #0f0f0fb3;
 }
-.toggle svg { width: 22px; height: 22px; fill: var(--muted); }
+.toggle svg { width: 1.375rem; height: 1.375rem; fill: var(--muted); }
 .toggle[aria-pressed='true'] { border-color: var(--chosen); }
 .toggle[aria-pressed='true'] svg { fill: var(--chosen); }
 
 .bet { display: grid; gap: inherit; }
 .bet-row {
   display: grid;
-  grid-template-columns: 56px 1fr 56px;
+  grid-template-columns: 3.5rem 1fr 3.5rem;
   place-items: center;
-  height: 56px;
+  height: 3.5rem;
   border: 1px solid var(--line);
-  border-radius: 28px;
+  border-radius: 1.75rem;
   background: var(--panel);
 }
-.bet-step { width: 48px; height: 48px; border-radius: 50%; background: var(--raised); font-size: 26px; font-weight: 800; }
+.bet-step { width: 3rem; height: 3rem; border-radius: 50%; background: var(--raised); font-size: 1.625rem; font-weight: 800; }
 .bet-amount { text-align: center; }
-.bet-amount .label { display: block; font-size: 12px; }
-.bet-amount strong { font-size: 23px; }
-.bet-shortcuts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
-.bet-shortcut { height: 44px; border: 1px solid var(--line); border-radius: 22px; background: #0f0f0fb3; color: var(--muted); font-size: 17px; }
+.bet-amount .label { display: block; font-size: 0.75rem; }
+.bet-amount strong { font-size: 1.4375rem; }
+.bet-shortcuts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.5rem; }
+.bet-shortcut { height: 2.75rem; border: 1px solid var(--line); border-radius: 1.375rem; background: #0f0f0fb3; color: var(--muted); font-size: 1.0625rem; }
 .bet-shortcut[aria-pressed='true'] { border-color: var(--violet); background: #5228ff40; color: var(--text); }
 
-.quote { display: flex; justify-content: space-between; padding: 2px 6px; border-radius: 8px; }
-.quote strong { margin-left: 6px; color: var(--text); font-size: 24px; }
+.quote { display: flex; justify-content: space-between; padding: 0.125rem 0.375rem; border-radius: 0.5rem; }
+.quote strong { margin-left: 0.375rem; color: var(--text); font-size: 1.5rem; }
 .quote .win { color: var(--gold); }
 
 .main-button {
-  height: 64px;
-  border-radius: 32px;
+  height: 4rem;
+  border-radius: 2rem;
   background: linear-gradient(100deg, var(--violet), var(--magenta));
   box-shadow: 0 6px 26px #8a20ff73, inset 0 2px 0 #ffffff40, inset 0 -4px 0 #0000002e;
-  font-size: 27px;
+  font-size: 1.6875rem;
   font-weight: 800;
 }
 .main-button.is-waiting { opacity: 0.75; }
 
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) {
-  .bet-row { height: 52px; }
-  .main-button { height: 56px; }
+  .bet-row { height: 3.25rem; }
+  .main-button { height: 3.5rem; }
 }
 
 /* Messages. Inside the stage, so they never cover the controls. */
@@ -146,9 +171,9 @@ strong { font-weight: 800; }
   left: 50%;
   width: max-content;
   max-width: 100%;
-  padding: 10px 18px;
+  padding: 0.625rem 1.125rem;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 1.25rem;
   background: #1a1822f2;
   text-align: center;
   line-height: 1.25;
@@ -157,31 +182,34 @@ strong { font-weight: 800; }
   transition: opacity 0.2s, transform 0.2s;
   pointer-events: none;
 }
-.banner { top: 10px; color: var(--gold); }
-.toast { top: 58px; }
+.banner { top: 0.625rem; color: var(--gold); }
+.toast { top: 3.625rem; }
 .banner.is-shown, .toast.is-shown { opacity: 1; transform: translate(-50%, 0); }
 /* A drop that is fixed at once is not worth a message. */
 .banner.is-shown { transition-delay: 0.5s; }
 
-.alert { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; padding: 24px; background: #07060bcc; }
+.alert { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; padding: 1.5rem; background: #07060bcc; }
 .alert[hidden] { display: none; }
 .alert-box {
   display: grid;
-  gap: 14px;
-  width: min(100%, 360px);
-  padding: 26px 22px 22px;
+  gap: 0.875rem;
+  width: min(100%, 22.5rem);
+  padding: 1.625rem 1.375rem 1.375rem;
   border: 1px solid #5a3dff80;
-  border-radius: 24px;
+  border-radius: 1.5rem;
   background: linear-gradient(170deg, #271c52, var(--panel) 55%);
   box-shadow: 0 18px 60px #5228ff59;
   text-align: center;
   animation: alert-in 0.22s ease-out;
 }
-.alert-box h2 { font-size: 24px; font-weight: 800; }
-.alert-box p { color: #d3cee4; font-size: 17px; line-height: 1.35; }
-.alert-actions { display: grid; gap: 10px; margin-top: 6px; }
-.alert-actions button { height: 52px; border-radius: 26px; background: var(--raised); font-size: 19px; font-weight: 800; }
+.alert-box h2 { font-size: 1.5rem; font-weight: 800; }
+.alert-box p { color: #d3cee4; font-size: 1.0625rem; line-height: 1.35; }
+.alert-actions { display: grid; gap: 0.625rem; margin-top: 0.375rem; }
+.alert-actions button { height: 3.25rem; border-radius: 1.625rem; background: var(--raised); font-size: 1.1875rem; font-weight: 800; }
 .alert-actions button:first-child { background: linear-gradient(100deg, var(--violet), var(--magenta)); }
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) {
+  .alert-actions { grid-auto-flow: column; grid-auto-columns: 1fr; }
+}
 @keyframes alert-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
 
 @media (prefers-reduced-motion: reduce) {

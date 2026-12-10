@@ -1,21 +1,22 @@
-.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .side {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 60px;
-  padding: 0 14px;
+  justify-content: center;
+  gap: 0.625rem;
+  height: 3.75rem;
+  padding: 0 0.5rem;
   border: 2px solid var(--line);
-  border-radius: 16px;
+  border-radius: 1rem;
   background: var(--panel);
   color: var(--muted);
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 800;
 }
-.side img { width: 40px; opacity: 0.7; transition: opacity 0.15s; }
+.side img { width: 2.5rem; opacity: 0.7; transition: opacity 0.15s; }
 .side[aria-pressed='true'] { border-color: var(--chosen); box-shadow: 0 0 18px #2ee59d55, inset 0 0 18px #2ee59d1f; color: var(--text); }
 .side[aria-pressed='true'] img { opacity: 1; }
 
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) {
-  .side { height: 52px; }
+  .side { height: 3.25rem; }
 }

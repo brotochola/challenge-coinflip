@@ -11,7 +11,7 @@ import type { SessionStore } from '../src/framework/net/SessionStore.ts';
 type Frame = Record<string, unknown>;
 
 /** The real server, with no faults except the ones the test asks for, on a clock the test moves. */
-export function startServer(faults: Partial<FaultConfig> = {}): Promise<TestServer> {
+export function startServer(faults: Partial<FaultConfig> = {}, seed?: string): Promise<TestServer> {
   const none: FaultConfig = {
     latency: { probability: 0, delayMs: 2000 },
     internalError: { probability: 0 },
@@ -20,7 +20,7 @@ export function startServer(faults: Partial<FaultConfig> = {}): Promise<TestServ
     duplicate: { probability: 0 },
   };
   const fixture: Fixture = { ...loadFixture('fixtures/default.json'), faults: { ...none, ...faults } };
-  return startTestServer({ fixture, faults: true });
+  return startTestServer({ fixture, faults: true, ...(seed === undefined ? {} : { seed }) });
 }
 
 /** A real socket with a switch in the middle, to lose messages the way a bad network does. */
@@ -66,6 +66,8 @@ export type TestClient = {
   sockets: LossySocket[];
   statuses: ConnectionStatus[];
   socket: () => LossySocket;
+  /** Runs on every new socket before it is used, to break it from the start. */
+  prepareSocket: (socket: LossySocket) => void;
 };
 
 /** Reusing another client's session is what a page reload does. */
@@ -80,12 +82,14 @@ export function makeClient(server: TestServer, session: SessionStore = { userId:
     clock: server.clock,
     openSocket: (url) => {
       const socket = new LossySocket(url);
+      client.prepareSocket(socket);
       sockets.push(socket);
       return socket;
     },
   });
   connection.on('status', (status) => statuses.push(status));
-  return { connection, session, sockets, statuses, socket: () => sockets.at(-1)! };
+  const client: TestClient = { connection, session, sockets, statuses, socket: () => sockets.at(-1)!, prepareSocket: () => {} };
+  return client;
 }
 
 /** Resolves when the condition holds. Messages travel over a real socket, so they need real time. */
@@ -103,12 +107,25 @@ export async function connected(client: TestClient): Promise<void> {
 }
 
 /**
- * Moves the clock the way time really passes: in steps, with room for messages to travel in between.
+ * Moves the clock the way time really passes: second by second, with room for messages to travel in between.
  * One big jump would look like a dead connection, because no pong could arrive during it.
  */
 export async function letPass(server: TestServer, seconds: number): Promise<void> {
-  for (let left = seconds; left > 0; left -= 4) {
-    server.clock.advance(Math.min(left, 4) * 1_000);
+  for (let passed = 0; passed < seconds; passed += 1) {
+    server.clock.advance(1_000);
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
+}
+
+/** Keeps time moving until the promise settles, as it does outside a test. */
+export async function whileTimePasses<T>(server: TestServer, promise: Promise<T>, stepMs = 250): Promise<T> {
+  let settled = false;
+  promise.then(() => { settled = true; }, () => { settled = true; });
+  const limit = Date.now() + 10_000;
+  while (!settled) {
+    if (Date.now() > limit) throw new Error('still waiting after ten real seconds');
+    await new Promise((resolve) => setTimeout(resolve, 2));
+    server.clock.advance(stepMs);
+  }
+  return promise;
 }

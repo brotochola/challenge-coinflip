@@ -5,7 +5,7 @@ import { ConnectionLost, ReplyTimeout, ServerError } from '../src/framework/net/
 import type { ConnectionEvents } from '../src/framework/net/ServerConnection.ts';
 import type { CoinRound } from '../src/coinflip/CoinRound.ts';
 import type { FaultConfig } from '../../src/config.ts';
-import { connected, makeClient, startServer, until } from './helpers.ts';
+import { connected, letPass, makeClient, startServer, until } from './helpers.ts';
 import type { TestClient } from './helpers.ts';
 
 type Welcome = ConnectionEvents<CoinRound>['welcome'];
@@ -140,7 +140,7 @@ test('a second tab takes the game, and the first one does not fight for it', asy
   await connected(second);
 
   await until(() => first.connection.status === 'replaced', 'the first tab is told');
-  server.clock.advance(60_000);
+  await letPass(server, 20);
   first.connection.reconnect();
   first.connection.checkNow();
   assert.equal(first.sockets.length, 1);

@@ -13,11 +13,18 @@ const FADE_MS = 220;
 /** As long as the message that comes with it. Light that never stops only uses up the battery. */
 const WIN_LIGHT_MS = 4_000;
 
+type CoinEvents = {
+  /** It hit the pitch, this hard, from 0 to 1. */
+  hit: number;
+  /** True when it goes up, false when it starts to come down. */
+  flying: boolean;
+};
+
 /**
  * The coin. It spins in the air for as long as it takes, and only comes down when it is told on which
  * side: it falls on the pitch, bounces, and comes up to the player to show it.
  */
-export class Coin extends UIElement<{ hit: number }> {
+export class Coin extends UIElement<CoinEvents> {
   private readonly _canvas = createNode('canvas', { class: 'coin-canvas' });
   private readonly _reliefUrl: string;
   private readonly _places: Places = { hero: new Vec3(), top: new Vec3(), pitch: new Vec3() };
@@ -77,6 +84,7 @@ export class Coin extends UIElement<{ hit: number }> {
     this.root.classList.remove('has-won', 'has-lost');
     this._fast = fast;
     this._begin(rise(this._pose, this._side, this._places));
+    this.emit('flying', true);
   }
 
   /** Shows the rest of this flip in a hurry, from wherever it is. It changes the time, never the result. */
@@ -91,6 +99,7 @@ export class Coin extends UIElement<{ hit: number }> {
     while (this._moveTime < SHORTEST_FLIGHT_MS[this._fast ? 'fast' : 'normal']) await this._pause(20);
     const angle = spunAngle(before, this._moveTime);
     this._side = side;
+    this.emit('flying', false);
     if (this._fast) {
       await this._play(catchInTheAir(this._pose, angle, side, this._places, CATCH_MS));
     } else {
@@ -109,6 +118,7 @@ export class Coin extends UIElement<{ hit: number }> {
    */
   async cancelSpin(): Promise<void> {
     const fade = this._canvas.animate({ opacity: [1, 0] }, { duration: FADE_MS, fill: 'forwards' });
+    this.emit('flying', false);
     await fade.finished;
     this._begin(sway(this._side, this._places));
     await this._canvas.animate({ opacity: [0, 1] }, { duration: FADE_MS }).finished;

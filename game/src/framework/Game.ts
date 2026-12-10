@@ -132,6 +132,11 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     return this._turboButton.isOn;
   }
 
+  /** Moves the picture behind the game, as if a camera followed what the scene throws in the air. */
+  protected lookUp(up: boolean): void {
+    find('.background').classList.toggle('is-looking-up', up);
+  }
+
   /** A short message over the stage. */
   private _say(text: string): void {
     this._toast.show(text, TOAST_MS);

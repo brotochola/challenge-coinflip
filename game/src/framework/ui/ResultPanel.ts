@@ -2,6 +2,7 @@ import { formatMoney } from './format.ts';
 import { createNode, UIElement } from './UIElement.ts';
 
 const COUNT_MS = 900;
+const FAST_COUNT_MS = 300;
 const WIN_STAYS_MS = 4_000;
 const LOSS_STAYS_MS = 2_200;
 
@@ -29,10 +30,10 @@ export class ResultPanel extends UIElement {
   }
 
   /** `payout` is the number the server sent, and the count always ends on it. */
-  showWin(title: string, payout: number): void {
+  showWin(title: string, payout: number, fast: boolean): void {
     this._show('is-win', title, WIN_STAYS_MS, `${title} ${formatMoney(payout)}`);
     this._text.textContent = '';
-    this._countTo(payout);
+    this._countTo(payout, fast ? FAST_COUNT_MS : COUNT_MS);
   }
 
   showLoss(title: string, text: string): void {
@@ -55,11 +56,11 @@ export class ResultPanel extends UIElement {
     this._timer = window.setTimeout(() => this.hide(), staysMs);
   }
 
-  private _countTo(payout: number): void {
+  private _countTo(payout: number, duration: number): void {
     let start: number | null = null;
     const step = (now: number) => {
       start ??= now;
-      const left = Math.max(0, 1 - (now - start) / COUNT_MS);
+      const left = Math.max(0, 1 - (now - start) / duration);
       // Fast at first and slow at the end, where the player is reading the number.
       this._amount.textContent = formatMoney(payout * (1 - left ** 3));
       if (left > 0) this._frame = requestAnimationFrame(step);

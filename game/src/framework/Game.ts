@@ -14,6 +14,9 @@ import { Button } from './ui/Button.ts';
 import { Message } from './ui/Message.ts';
 import { QuotePanel } from './ui/QuotePanel.ts';
 import { ResultPanel } from './ui/ResultPanel.ts';
+import { ToggleButton } from './ui/ToggleButton.ts';
+import { turboIcon } from './ui/icons.ts';
+import { Preferences } from './Preferences.ts';
 
 /** When a wait is long enough to say something about it. */
 const SLOW_AFTER_MS = 3_000;
@@ -47,6 +50,8 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   private readonly _betSelector: BetSelector;
   private readonly _quotePanel: QuotePanel;
   private readonly _playButton: Button;
+  private readonly _turboButton: ToggleButton;
+  private readonly _preferences = new Preferences();
   private readonly _banner = new Message('banner');
   private readonly _toast = new Message('toast');
   private readonly _hint = new Message('hint');
@@ -72,6 +77,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     this._betSelector = new BetSelector({ ...bet, label: texts.bet });
     this._quotePanel = new QuotePanel({ multiplier: texts.multiplier, win: texts.potentialWin });
     this._playButton = new Button('main-button', texts.play);
+    this._turboButton = new ToggleButton(texts.turbo, turboIcon, this._preferences.get('turbo', false));
   }
 
   /** Controls that only this game has. They go above the bet. */
@@ -86,6 +92,8 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   protected abstract currentChoice(): TChoice;
   /** The bet is on its way and there is no result yet. This has to look good for as long as it takes. */
   protected abstract launch(): void;
+  /** The player wants to see this round's result now. It changes how long the animation takes, never how it ends. */
+  protected abstract hurry(): void;
   /** Plays the animation that ends in this round's result. */
   protected abstract present(round: TRound): Promise<void>;
   /** What came out, in a word, such as "Heads". */
@@ -96,7 +104,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   protected abstract cancelLaunch(): Promise<void>;
 
   async start(): Promise<void> {
-    find('#top').append(this._balancePanel.root);
+    find('#top').append(this._balancePanel.root, this._turboButton.root);
     find('#controls').append(
       ...this.createControls(),
       this._betSelector.root,
@@ -110,7 +118,18 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     const sceneReady = this._startScene();
     this._listen(sceneReady);
     this._connection.connect();
-    await sceneReady;
+    try {
+      await sceneReady;
+    } catch (error) {
+      // A picture that did not arrive, or a device that cannot draw the scene. Without it there is no game.
+      console.error(error);
+      this._tell('notLoaded', () => location.reload());
+    }
+  }
+
+  /** Every round in a hurry. Only the scene reads it: the bet and its result are the same. */
+  protected get turbo(): boolean {
+    return this._turboButton.isOn;
   }
 
   /** A short message over the stage. */
@@ -126,6 +145,11 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
 
   private _listen(sceneReady: Promise<void>): void {
     this._playButton.on('press', () => void this._play());
+    this._turboButton.on('change', (on) => {
+      this._preferences.set('turbo', on);
+      if (on) this._hurry();
+    });
+    find('#stage').addEventListener('pointerdown', () => this._hurry());
     this._betSelector.on('change', (bet) => this._quotes.setBet(bet));
     this._quotes.on('change', () => this._refreshControls());
     this._flow.on('balance', (balance) => {
@@ -166,6 +190,11 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     await this._show(round);
   }
 
+  private _hurry(): void {
+    const { state } = this._flow;
+    if (state === 'requesting' || state === 'recovering' || state === 'presenting') this.hurry();
+  }
+
   private _launch(): void {
     this._hasPlayed = true;
     this._result.hide();
@@ -175,7 +204,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   private async _show(round: TRound): Promise<void> {
     await this.present(round);
     const name = this.nameResult(round);
-    if (round.payout > 0) this._result.showWin(`${name}! ${this._texts.won}`, round.payout);
+    if (round.payout > 0) this._result.showWin(`${name}! ${this._texts.won}`, round.payout, this.turbo);
     else this._result.showLoss(name, this._texts.lost);
     this.celebrate(round);
     // Only now: a round acknowledged earlier would be lost if the page reloaded before the player saw it.
@@ -199,7 +228,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     // A lost session and a tab that was replaced have an alert of their own, because they can also happen at rest.
   }
 
-  private _tell(alert: 'sessionLost' | 'notEnoughBalance' | 'betNotAllowed' | 'rejected', onPress?: () => void): void {
+  private _tell(alert: 'sessionLost' | 'notEnoughBalance' | 'betNotAllowed' | 'rejected' | 'notLoaded', onPress?: () => void): void {
     const { title, text, close } = this._texts.alerts[alert];
     this._alert.show({ title, text, actions: [{ label: close, ...(onPress ? { onPress } : {}) }] });
   }

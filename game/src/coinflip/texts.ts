@@ -19,6 +19,7 @@ export const texts: GameTexts & CoinTexts = {
   balanceTooLow: 'Balance too low',
   won: 'You won!',
   lost: 'Better luck next time',
+  turbo: 'Turbo: faster flips',
   reconnecting: 'Reconnecting…',
   finishingLastRound: 'Finishing your last flip',
   slow: 'Waiting for the server…',
@@ -46,6 +47,7 @@ export const texts: GameTexts & CoinTexts = {
     notEnoughBalance: { title: 'Not enough balance', text: 'Your balance does not cover this bet. Choose a smaller one.', close: 'OK' },
     betNotAllowed: { title: 'Bet not allowed', text: 'The server did not accept this bet. Choose another amount.', close: 'OK' },
     sessionLost: { title: 'Your session expired', text: 'We started a new one. The balance on screen is the current one.', close: 'OK' },
+    notLoaded: { title: 'The game could not load', text: 'Check your connection and try again.', close: 'Reload' },
     rejected: { title: 'Game not available', text: 'The server does not recognize this game or this player.', close: 'Reload' },
   },
 };

@@ -1,47 +1,35 @@
 import { Quat, Vec3 } from 'ogl';
 import { createNode, UIElement } from '../framework/ui/UIElement.ts';
 import type { Side } from './CoinRound.ts';
-import { HALF_THICKNESS } from './coinMesh.ts';
-import { CoinScene, FLOOR_NORMAL, FLOOR_TILT } from './coinScene.ts';
-import { planLanding } from './coinMotion.ts';
+import { CoinScene } from './coinScene.ts';
+import { catchInTheAir, fall, lift, rise, RISE_MS, spunAngle, sway } from './coinMotion.ts';
+import type { Move, Places, Pose } from './coinMotion.ts';
 
-const SPIN_SPEED = 1.08; // Degrees per millisecond: three turns per second.
-const RISE_MS = 420;
-const SHORTEST_FLIGHT_MS = 650;
-const FALL_MS = 430;
-/** Two bounces: how long each one takes and how high it goes, in coin radiuses. */
-const BOUNCES = [{ ms: 300, height: 0.55 }, { ms: 170, height: 0.13 }];
-const WOBBLE_MS = 420;
-const REST_ON_FLOOR_MS = 90;
-const LIFT_MS = 620;
+/** With a fast answer the coin would come down as soon as it got there, and nobody would hold their breath. */
+const SHORTEST_FLIGHT_MS = { normal: RISE_MS + 300, fast: 200 };
+const LIFT_MS = { normal: 620, fast: 240 };
+const CATCH_MS = 380;
 const FADE_MS = 220;
+/** As long as the message that comes with it. Light that never stops only uses up the battery. */
 const WIN_LIGHT_MS = 4_000;
 
-/** From lying on the pitch to facing the player. */
-const STAND_UP = 90 - (FLOOR_TILT * 180) / Math.PI;
-
-const X = new Vec3(1, 0, 0);
-const Y = new Vec3(0, 1, 0);
-const Z = new Vec3(0, 0, 1);
-const radians = (degrees: number) => (degrees * Math.PI) / 180;
-const easeOut = (u: number) => 1 - (1 - u) ** 3;
-const easeInOut = (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2);
-/** Goes a little past the end and comes back. */
-const overshoot = (u: number) => 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2;
-
 /**
- * The coin: thrown up, it spins until the server answers, falls on the pitch on the side it is told,
- * and comes up to the player to show it.
+ * The coin. It spins in the air for as long as it takes, and only comes down when it is told on which
+ * side: it falls on the pitch, bounces, and comes up to the player to show it.
  */
-export class Coin extends UIElement {
+export class Coin extends UIElement<{ hit: number }> {
   private readonly _canvas = createNode('canvas', { class: 'coin-canvas' });
-  private readonly _scene = new CoinScene(this._canvas);
   private readonly _reliefUrl: string;
-  private readonly _turn = new Quat();
-  /** Sets the pose of the coin for a moment, in milliseconds. */
-  private _pose: (now: number) => void = () => {};
-  private _angle = 0;
-  private _flightStart = 0;
+  private readonly _places: Places = { hero: new Vec3(), top: new Vec3(), pitch: new Vec3() };
+  private readonly _pose: Pose = { position: new Vec3(), quaternion: new Quat() };
+  private _scene = new CoinScene(this._canvas);
+  private _side: Side = 'heads';
+  private _move: Move = sway(this._side, this._places);
+  private _moveStart = performance.now();
+  private _moveTime = 0;
+  /** Ends whatever `landOn` is waiting for. */
+  private _next: (() => void) | null = null;
+  private _fast = false;
   private _lightTimer = 0;
 
   constructor(reliefUrl: string) {
@@ -50,170 +38,114 @@ export class Coin extends UIElement {
     this.root.append(createNode('div', { class: 'coin-glow' }), createNode('div', { class: 'coin-rays' }), this._canvas);
   }
 
-  async load(): Promise<void> {
-    await this._scene.load(this._reliefUrl);
+  load(): Promise<void> {
+    return this._scene.load(this._reliefUrl);
   }
 
-  /** To be called once it is in the page, because it needs to know its size. */
+  /** Starts drawing. It has to be in the page already, because it takes its size from there. */
   start(): void {
     const layout = () => this._layout();
     new ResizeObserver(layout).observe(this.root.parentElement!);
     window.addEventListener('resize', layout);
     layout();
-    this._showToPlayer(performance.now());
+
+    // A phone can take the graphics card away from a page in the background. Everything has to be
+    // made again when it gives it back, but the coin carries on from the pose it has.
+    this._canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
+    this._canvas.addEventListener('webglcontextrestored', () => {
+      this._scene = new CoinScene(this._canvas);
+      void this.load().then(layout);
+    });
+
     const frame = (now: number) => {
-      this._pose(now);
-      this._scene.render();
+      this._advance(now);
+      this._scene.draw(this._pose);
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   }
 
+  /** Lights up for a moment after a win, or loses its light after a loss until the next flip. */
   react(won: boolean): void {
     this.root.classList.add(won ? 'has-won' : 'has-lost');
     if (won) this._lightTimer = window.setTimeout(() => this.root.classList.remove('has-won'), WIN_LIGHT_MS);
   }
 
-  spin(): void {
+  /** Goes up and spins until it is told where to land. */
+  spin(fast: boolean): void {
     clearTimeout(this._lightTimer);
     this.root.classList.remove('has-won', 'has-lost');
-    const { coin, places } = this._scene;
-    const start = performance.now();
-    const from = new Vec3().copy(coin.position);
-    const turnFrom = new Quat().copy(coin.quaternion);
-    const angle = this._angle;
-    this._flightStart = start;
-    this._pose = (now) => {
-      const time = Math.max(0, now - start);
-      const up = Math.min(1, time / RISE_MS);
-      coin.position.copy(from).lerp(places.top, easeOut(up));
-      if (up === 1) coin.position.y += Math.sin((time - RISE_MS) / 260) * 0.09;
-      this._angle = angle + time * SPIN_SPEED;
-      this._orient(this._angle, 0, -9 * easeOut(up));
-      // At rest it was swaying. It starts from that exact pose.
-      if (time < 120) coin.quaternion.slerp(turnFrom, 1 - time / 120);
-      this._scene.height = coin.position.y - places.floor.y;
-    };
+    this._fast = fast;
+    this._begin(rise(this._pose, this._side, this._places));
   }
 
+  /** Shows the rest of this flip in a hurry, from wherever it is. It changes the time, never the result. */
+  hurry(): void {
+    this._fast = true;
+    this._next?.();
+  }
+
+  /** Comes down on that side. Resolves when the player has it in front. */
   async landOn(side: Side): Promise<void> {
-    const flown = performance.now() - this._flightStart;
-    if (flown < SHORTEST_FLIGHT_MS) await new Promise((done) => setTimeout(done, SHORTEST_FLIGHT_MS - flown));
-    await this._fall(side);
-    await this._liftToPlayer();
-    this._showToPlayer(performance.now());
+    const before = this._side;
+    while (this._moveTime < SHORTEST_FLIGHT_MS[this._fast ? 'fast' : 'normal']) await this._pause(20);
+    const angle = spunAngle(before, this._moveTime);
+    this._side = side;
+    if (this._fast) {
+      await this._play(catchInTheAir(this._pose, angle, side, this._places, CATCH_MS));
+    } else {
+      const yaw = (Math.random() - 0.5) * 70;
+      await this._play(fall(this._pose, angle, side, yaw, this._places));
+      if (!this._fast) await this._play(lift(this._pose, side, this._places, LIFT_MS.normal));
+      // Asked to hurry on the way, so it goes straight to the player from where it was.
+      if (this._fast) await this._play(lift(this._pose, side, this._places, LIFT_MS.fast));
+    }
+    this._begin(sway(side, this._places));
   }
 
+  /**
+   * There is no result. The coin fades out in the air and comes back as it was before the flip,
+   * because coming down on a side would look like one.
+   */
   async cancelSpin(): Promise<void> {
-    const fade = this.root.animate({ opacity: [1, 0] }, { duration: FADE_MS, fill: 'forwards' });
+    const fade = this._canvas.animate({ opacity: [1, 0] }, { duration: FADE_MS, fill: 'forwards' });
     await fade.finished;
-    this._angle = Math.round(this._angle / 360) * 360;
-    this._showToPlayer(performance.now());
-    await this.root.animate({ opacity: [0, 1] }, { duration: FADE_MS }).finished;
+    this._begin(sway(this._side, this._places));
+    await this._canvas.animate({ opacity: [0, 1] }, { duration: FADE_MS }).finished;
     fade.cancel();
   }
 
-  /** Down to the pitch, two bounces and a wobble. It ends flat, with that side up. */
-  private _fall(side: Side): Promise<void> {
-    const { coin, places } = this._scene;
-    const from = new Vec3().copy(coin.position);
-    const roll = -9;
-    const yaw = (Math.random() - 0.5) * 70;
-    const angle = this._angle;
-    const turning = FALL_MS + BOUNCES.reduce((sum, { ms }) => sum + ms, 0);
-    const landing = planLanding(angle + STAND_UP, side, SPIN_SPEED, turning);
-    const distance = landing.to - STAND_UP - angle;
-    const speed = landing.push * 3;
-
-    return this._play(turning + WOBBLE_MS + REST_ON_FLOOR_MS, (time) => {
-      // The same curve as landingEasing: it leaves at the speed of the spin and ends stopped.
-      const u = Math.min(1, time / turning);
-      this._angle = angle + distance * (speed * u * (1 - u) ** 2 + 3 * u * u * (1 - u) + u ** 3);
-      const fallen = Math.min(1, time / FALL_MS);
-      this._orient(this._angle, yaw * u, roll * (1 - fallen));
-
-      const wobble = Math.min(1, Math.max(0, (time - turning + 110) / (WOBBLE_MS + 110)));
-      if (wobble > 0 && wobble < 1) {
-        const lean = radians(13) * (1 - wobble) ** 1.6 * Math.min(1, wobble * 5);
-        const around = 5 * wobble + 9 * wobble ** 2;
-        const axis = new Vec3(Math.cos(around), 0, Math.sin(around)).applyQuaternion(this._turn.fromAxisAngle(X, FLOOR_TILT));
-        this._turnBy(axis, lean);
-      }
-
-      // How far its centre is from the pitch when it is touching it, for the way it is leaning now.
-      const flat = Math.abs(new Vec3().copy(Z).applyQuaternion(coin.quaternion).dot(FLOOR_NORMAL));
-      const touching = Math.sqrt(1 - Math.min(1, flat) ** 2) + HALF_THICKNESS * flat;
-      const aside = new Vec3().copy(from).sub(places.floor);
-      const drop = aside.dot(FLOOR_NORMAL);
-      aside.sub(new Vec3().copy(FLOOR_NORMAL).multiply(drop));
-      let height = fallen < 1 ? Math.max(touching, drop * (1 - fallen ** 2)) : touching;
-      let since = time - FALL_MS;
-      for (const bounce of BOUNCES) {
-        if (since > 0 && since < bounce.ms) height += (bounce.height * 4 * since * (bounce.ms - since)) / bounce.ms ** 2;
-        since -= bounce.ms;
-      }
-      coin.position.copy(FLOOR_NORMAL).multiply(height).add(places.floor).add(aside.multiply(1 - fallen));
-      this._scene.height = height;
-    });
+  private _begin(move: Move): void {
+    this._move = move;
+    this._moveStart = performance.now();
+    this._moveTime = 0;
   }
 
-  private _liftToPlayer(): Promise<void> {
-    const { coin, places } = this._scene;
-    const from = new Vec3().copy(coin.position);
-    const turnFrom = new Quat().copy(coin.quaternion);
-    this._angle += STAND_UP;
-    const facing = new Quat().fromAxisAngle(X, radians(this._angle));
-    return this._play(LIFT_MS, (time) => {
-      const u = time / LIFT_MS;
-      coin.position.copy(from).lerp(places.hero, overshoot(u));
-      coin.quaternion.copy(turnFrom).slerp(facing, easeInOut(u));
-      this._scene.height = coin.position.y - places.floor.y;
-    });
+  /** Resolves when the movement ends, or before that if the player is in a hurry. */
+  private _play(move: Move): Promise<void> {
+    this._begin(move);
+    return new Promise((done) => { this._next = done; });
   }
 
-  /** Still, but alive: it sways a little, and the lights run over the metal. */
-  private _showToPlayer(start: number): void {
-    const { coin, places } = this._scene;
-    this._pose = (now) => {
-      const time = Math.max(0, now - start) / 1000;
-      const swing = Math.min(1, time / 1.2);
-      coin.position.copy(places.hero);
-      this._orient(this._angle, 0, 0);
-      this._turnBy(Y, radians(17) * Math.sin(time * 1.15) * swing);
-      this._turnBy(X, radians(7) * Math.sin(time * 0.8) * swing);
-      this._scene.height = coin.position.y - places.floor.y;
-    };
+  private _pause(ms: number): Promise<void> {
+    return new Promise((done) => setTimeout(done, ms));
   }
 
-  /** Runs a movement to its end. */
-  private _play(duration: number, move: (time: number) => void): Promise<void> {
-    const start = performance.now();
-    return new Promise((done) => {
-      this._pose = (now) => {
-        const time = Math.min(duration, Math.max(0, now - start));
-        move(time);
-        if (time === duration) done();
-      };
-    });
-  }
-
-  /** `angle` is the flip, `yaw` turns it on the pitch, and `roll` tilts the axis it flips around. */
-  private _orient(angle: number, yaw: number, roll: number): void {
-    this._scene.coin.quaternion.fromAxisAngle(X, radians(angle));
-    if (roll !== 0) this._turnBy(Z, radians(roll));
-    if (yaw !== 0) this._turnBy(FLOOR_NORMAL, radians(yaw));
-  }
-
-  /** Turns the coin around an axis of the world, on top of the way it is now. */
-  private _turnBy(axis: Vec3, angle: number): void {
-    const { quaternion } = this._scene.coin;
-    quaternion.multiply(this._turn.fromAxisAngle(axis, angle), quaternion);
+  private _advance(now: number): void {
+    const { duration, hits = [] } = this._move;
+    const time = Math.min(duration, Math.max(0, now - this._moveStart));
+    for (const { at, strength } of hits) if (at > this._moveTime && at <= time) this.emit('hit', strength);
+    this._moveTime = time;
+    this._move.pose(this._pose, time);
+    if (time === duration) this._next?.();
   }
 
   /** CSS decides where the canvas is and how big the coin looks. The scene follows. */
   private _layout(): void {
     const canvas = this._canvas.getBoundingClientRect();
     const { x, y, width, height } = this.root.parentElement!.getBoundingClientRect();
-    this._scene.resize(canvas.width, canvas.height, { x: x - canvas.x, y: y - canvas.y, width, height }, this.root.offsetWidth / 2);
+    this._scene.resize(canvas.width, canvas.height);
+    const stage = { x: x - canvas.x, y: y - canvas.y, width, height };
+    this._scene.place(this._places, stage, this.root.offsetWidth / 2);
   }
 }

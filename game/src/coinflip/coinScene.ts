@@ -1,12 +1,9 @@
 import { Camera, Geometry, Mesh, Plane, Program, Renderer, Texture, Transform, Vec3 } from 'ogl';
 import { buildCoin, HALF_THICKNESS } from './coinMesh.ts';
+import { PITCH_TILT, PITCH_UP } from './coinMotion.ts';
+import type { Places, Pose } from './coinMotion.ts';
 import { coinFragment, coinVertex, pitchFragment, pitchVertex } from './coinShaders.ts';
 import { paintStadium } from './stadiumLight.ts';
-
-/** How much of the pitch the camera sees from above. The photo is flatter, but then a coin on it would be a line. */
-export const FLOOR_TILT = (20 * Math.PI) / 180;
-/** Straight up from the pitch. */
-export const FLOOR_NORMAL = new Vec3(0, Math.cos(FLOOR_TILT), Math.sin(FLOOR_TILT));
 
 const FIELD_OF_VIEW = 28;
 /**
@@ -15,8 +12,7 @@ const FIELD_OF_VIEW = 28;
  */
 const RESOLUTION = 2;
 
-/** The places the coin goes through. They follow the layout, so they change when the window does. */
-export type Places = { hero: Vec3; top: Vec3; floor: Vec3 };
+type Area = { x: number; y: number; width: number; height: number };
 
 /**
  * The coin and the pitch that gets its shadow. It draws, and does not know why.
@@ -24,8 +20,7 @@ export type Places = { hero: Vec3; top: Vec3; floor: Vec3 };
  * One unit is the radius of the coin when it is close to the player.
  */
 export class CoinScene {
-  readonly places: Places = { hero: new Vec3(), top: new Vec3(), floor: new Vec3() };
-  readonly coin = new Transform();
+  private readonly _coin = new Transform();
   private readonly _renderer: Renderer;
   private readonly _world = new Transform();
   private readonly _camera: Camera;
@@ -35,6 +30,7 @@ export class CoinScene {
 
   constructor(canvas: HTMLCanvasElement) {
     this._renderer = new Renderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, dpr: RESOLUTION });
+    this._leaveSizeToCss();
     const { gl } = this._renderer;
     gl.clearColor(0, 0, 0, 0);
     this._camera = new Camera(gl, { fov: FIELD_OF_VIEW, near: 0.1, far: 200 });
@@ -46,17 +42,17 @@ export class CoinScene {
         transparent: true,
         depthWrite: false,
         uniforms: {
-          coinCenter: { value: this.coin.position },
+          coinCenter: { value: this._coin.position },
           coinAxis: { value: this._coinAxis },
           coinHeight: this._coinHeight,
           coinHalfThickness: { value: HALF_THICKNESS },
-          toLight: { value: new Vec3().copy(FLOOR_NORMAL).multiply(18).add(new Vec3(-4, 0, 3)).normalize() },
+          toLight: { value: new Vec3().copy(PITCH_UP).multiply(18).add(new Vec3(-4, 0, 3)).normalize() },
         },
       }),
     });
-    this._pitch.rotation.x = FLOOR_TILT - Math.PI / 2;
+    this._pitch.rotation.x = PITCH_TILT - Math.PI / 2;
     this._pitch.setParent(this._world);
-    this.coin.setParent(this._world);
+    this._coin.setParent(this._world);
   }
 
   /** `reliefUrl` is the picture with the relief of both faces. */
@@ -79,37 +75,45 @@ export class CoinScene {
         uniforms: { relief: { value: relief }, stadium: { value: paintStadium(gl) } },
       }),
     });
-    mesh.setParent(this.coin);
+    mesh.setParent(this._coin);
+  }
+
+  resize(width: number, height: number): void {
+    this._renderer.setSize(width, height);
+    this._leaveSizeToCss();
   }
 
   /**
-   * Puts the scene where the layout says: the coin in the middle of `stage`, with that `radius`, and
-   * the pitch at its bottom. Everything in CSS pixels, relative to the canvas.
+   * Works out the places of the flip for a layout: the coin in the middle of `stage` with that
+   * `radius`, and the pitch at its bottom. In CSS pixels, relative to the canvas.
    */
-  resize(width: number, height: number, stage: { x: number; y: number; width: number; height: number }, radius: number): void {
-    this._renderer.setSize(width, height);
-    // OGL also writes the size as a style, and that would win over the layout from then on.
-    this._renderer.gl.canvas.removeAttribute('style');
+  place(places: Places, stage: Area, radius: number): void {
+    const { width, height } = this._renderer;
     const distance = height / 2 / Math.tan((FIELD_OF_VIEW * Math.PI) / 360) / radius;
     this._camera.perspective({ aspect: width / height });
     this._camera.position.z = distance;
 
-    /** The point that is seen at that pixel when the coin looks `scale` times its size. */
-    const place = (target: Vec3, x: number, y: number, scale: number) => target.set((x - width / 2) / radius / scale, (height / 2 - y) / radius / scale, distance * (1 - 1 / scale));
+    /** The point that is seen at that height of the stage when the coin looks `scale` times its size. */
     const centerX = stage.x + stage.width / 2;
-    place(this.places.hero, centerX, stage.y + stage.height / 2, 1);
-    place(this.places.top, centerX, stage.y + radius * 0.75, 0.8);
-    place(this.places.floor, centerX, stage.y + stage.height * 0.92, 0.72);
-    this._pitch.position.copy(this.places.floor);
+    const at = (y: number, scale: number): [number, number, number] =>
+      [(centerX - width / 2) / radius / scale, (height / 2 - y) / radius / scale, distance * (1 - 1 / scale)];
+    places.hero.set(...at(stage.y + stage.height / 2, 1));
+    places.top.set(...at(stage.y + radius * 0.75, 0.8));
+    places.pitch.set(...at(stage.y + stage.height * 0.92, 0.72));
+    this._pitch.position.copy(places.pitch);
   }
 
-  /** How high the coin is over the pitch. The higher, the softer and weaker its shadow. */
-  set height(height: number) {
-    this._coinHeight.value = height;
+  /** OGL writes the size as a style every time it sets it, and that would win over the layout from then on. */
+  private _leaveSizeToCss(): void {
+    this._renderer.gl.canvas.removeAttribute('style');
   }
 
-  render(): void {
-    this._coinAxis.set(0, 0, 1).applyQuaternion(this.coin.quaternion);
+  draw({ position, quaternion }: Pose): void {
+    this._coin.position.copy(position);
+    this._coin.quaternion.copy(quaternion);
+    this._coinAxis.set(0, 0, 1).applyQuaternion(quaternion);
+    // The higher the coin, the softer and weaker its shadow.
+    this._coinHeight.value = new Vec3().copy(position).sub(this._pitch.position).dot(PITCH_UP);
     this._renderer.render({ scene: this._world, camera: this._camera });
   }
 }

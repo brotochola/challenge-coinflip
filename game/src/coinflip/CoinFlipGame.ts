@@ -49,7 +49,11 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
 
   protected launch(): void {
     this._sidePicker.outcome = null;
-    this._coin.spin();
+    this._coin.spin(this.turbo);
+  }
+
+  protected hurry(): void {
+    this._coin.hurry();
   }
 
   protected present(round: CoinRound): Promise<void> {

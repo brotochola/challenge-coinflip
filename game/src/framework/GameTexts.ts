@@ -13,6 +13,7 @@ export type GameTexts = {
   balanceTooLow: string;
   won: string;
   lost: string;
+  turbo: string;
   reconnecting: string;
   finishingLastRound: string;
   slow: string;
@@ -26,5 +27,6 @@ export type GameTexts = {
     betNotAllowed: Notice;
     sessionLost: Notice;
     rejected: Notice;
+    notLoaded: Notice;
   };
 };

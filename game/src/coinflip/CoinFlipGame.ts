@@ -1,7 +1,4 @@
-import { Assets } from 'pixi.js';
-import type { Texture } from 'pixi.js';
 import { Game } from '../framework/Game.ts';
-import type { Area } from '../framework/Game.ts';
 import { formatMoney } from '../framework/ui/format.ts';
 import { Coin } from './Coin.ts';
 import { isCoinRound } from './CoinRound.ts';
@@ -16,7 +13,7 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
     heads: { label: texts.heads, image: headsImage },
     tails: { label: texts.tails, image: tailsImage },
   }, 'heads');
-  private _coin!: Coin;
+  private readonly _coin = new Coin({ heads: headsImage, tails: tailsImage });
 
   constructor() {
     super({
@@ -41,17 +38,9 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
     return { pick: this._sidePicker.side };
   }
 
-  protected async createScene(): Promise<void> {
-    const [heads, tails] = await Promise.all([Assets.load<Texture>(headsImage), Assets.load<Texture>(tailsImage)]);
-    this._coin = new Coin({ heads, tails });
-    this.app.stage.addChild(this._coin);
-    this.app.ticker.add(({ deltaMS }) => this._coin.update(deltaMS));
-  }
-
-  protected layout({ x, y, width, height }: Area): void {
-    const diameter = Math.min(width * 0.62, height * 0.72, 420);
-    this._coin.scale.set(diameter / 512);
-    this._coin.position.set(x + width / 2, y + height / 2);
+  protected async createScene(stage: HTMLElement): Promise<void> {
+    await this._coin.load();
+    stage.prepend(this._coin.root);
   }
 
   protected launch(): void {

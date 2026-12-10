@@ -1,4 +1,3 @@
-import { Application } from 'pixi.js';
 import { BrowserSessionStore } from './net/SessionStore.ts';
 import { ServerConnection } from './net/ServerConnection.ts';
 import type { ConnectionStatus } from './net/ServerConnection.ts';
@@ -29,9 +28,6 @@ export type GameOptions<TRound extends Round> = {
   texts: GameTexts;
 };
 
-/** A place on the screen, in CSS pixels. */
-export type Area = { x: number; y: number; width: number; height: number };
-
 const find = (selector: string): HTMLElement => document.querySelector<HTMLElement>(selector)!;
 
 /**
@@ -42,7 +38,6 @@ const find = (selector: string): HTMLElement => document.querySelector<HTMLEleme
  * always a round the server sent.
  */
 export abstract class Game<TRound extends Round, TChoice extends Record<string, unknown>> {
-  protected readonly app = new Application();
   private readonly _texts: GameTexts;
   private readonly _connection: ServerConnection<TRound>;
   private readonly _quotes: QuoteKeeper<TRound>;
@@ -77,10 +72,11 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
 
   /** Controls that only this game has. They go above the bet. */
   protected abstract createControls(): HTMLElement[];
-  /** Loads what the scene needs and adds it to `app.stage`. */
-  protected abstract createScene(): Promise<void>;
-  /** Puts the scene in the space the layout left for it. Runs again when the screen turns. */
-  protected abstract layout(area: Area): void;
+  /**
+   * Loads what the scene needs and adds it to the stage, the space the layout leaves for it. How it
+   * is drawn is up to the game: elements and CSS are enough for a coin, another one may bring a canvas.
+   */
+  protected abstract createScene(stage: HTMLElement): Promise<void>;
   protected abstract setControlsEnabled(enabled: boolean): void;
   /** What the player chose, in the fields place_round expects. */
   protected abstract currentChoice(): TChoice;
@@ -117,20 +113,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   }
 
   private async _startScene(): Promise<void> {
-    await this.app.init({
-      canvas: find('#scene') as HTMLCanvasElement,
-      resizeTo: window,
-      backgroundAlpha: 0,
-      antialias: true,
-      autoDensity: true,
-      // Phones report up to 4x; above 2x the extra pixels cost GPU time and nobody sees them.
-      resolution: Math.min(window.devicePixelRatio, 2),
-      preference: 'webgl',
-    });
-    await this.createScene();
-    const stage = find('#stage');
-    // Also runs once when it starts observing.
-    new ResizeObserver(() => this.layout(stage.getBoundingClientRect())).observe(stage);
+    await this.createScene(find('#stage'));
     this._sceneReady = true;
     this._refreshControls();
   }

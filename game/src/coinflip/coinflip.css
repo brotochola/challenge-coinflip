@@ -20,3 +20,52 @@
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) {
   .side { height: 3.25rem; }
 }
+
+/*
+ * The coin. Coin.ts moves it, and everything about its size and its place is here.
+ *
+ * Two pictures back to back, with a stack of discs in between that looks solid from the side.
+ */
+
+.coin {
+  /* The taller the stage, the more of it is left for the coin to fly. */
+  --size: min(62cqw, 80cqh, 60px + 45cqh);
+  --thickness: calc(var(--size) * 0.07);
+  /* Up to the top of the stage. The coin gets smaller on its way up, and that leaves some more. */
+  --rise: calc((100cqh - var(--size)) / 2 + var(--size) * 0.07);
+  position: absolute;
+  top: calc(50% - var(--size) / 2);
+  left: calc(50% - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
+  animation: coin-in 0.25s ease-out;
+}
+@keyframes coin-in { from { opacity: 0; } }
+
+.coin-glow { position: absolute; inset: -80%; background: radial-gradient(closest-side, #6a35ff80, #5228ff2e 55%, transparent); }
+.coin-shadow {
+  position: absolute;
+  top: min(120%, 50% + 50cqh - 12%);
+  left: 12.5%;
+  width: 75%;
+  height: 9%;
+  background: radial-gradient(closest-side, #000c, transparent);
+}
+.coin-flight { position: absolute; inset: 0; perspective: calc(var(--size) * 4); }
+.coin-body { position: absolute; inset: 0; transform: rotateX(12deg); transform-style: preserve-3d; }
+
+.coin-face, .coin-edge { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
+.coin-face { backface-visibility: hidden; }
+.coin-heads { transform: translateZ(calc(var(--thickness) / 2)); }
+.coin-tails { transform: rotateX(180deg) translateZ(calc(var(--thickness) / 2)); }
+/* Lit from the front: brighter in the middle, like any round thing seen from the side. */
+.coin-edge { background: linear-gradient(90deg, #5d3f0c, #b98a2c 25%, #f3d583 50%, #b98a2c 75%, #5d3f0c); transform: translateZ(calc(var(--thickness) * var(--depth))); }
+/* Exactly edge-on, flat discs are lines. This strip across the coin is what is seen between them. */
+.coin-rim {
+  position: absolute;
+  top: calc(50% - var(--thickness) / 2);
+  width: 100%;
+  height: var(--thickness);
+  background: linear-gradient(90deg, #5d3f0c, #b98a2c 25%, #f3d583 50%, #b98a2c 75%, #5d3f0c);
+  transform: rotateX(90deg);
+}

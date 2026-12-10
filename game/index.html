@@ -9,15 +9,14 @@
     <link rel="stylesheet" href="/src/coinflip/coinflip.css" />
   </head>
   <body>
-    <!-- In HTML and not in Pixi, so that it is on screen while Pixi is still downloading. -->
+    <!-- In the HTML, so that it is on screen before any script has been downloaded. -->
     <picture>
       <source media="(min-aspect-ratio: 1/1)" srcset="/src/coinflip/art/bg-landscape.webp" />
       <img class="background" src="/src/coinflip/art/bg-portrait.webp" alt="" />
     </picture>
-    <canvas id="scene"></canvas>
     <main class="game">
       <header id="top" class="top"></header>
-      <!-- Left empty by the layout. The scene reads where it is and puts the coin there. -->
+      <!-- The space the layout leaves for the scene. -->
       <section id="stage" class="stage"></section>
       <section id="controls" class="controls"></section>
     </main>

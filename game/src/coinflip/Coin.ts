@@ -1,45 +1,122 @@
-import { Container, Sprite } from 'pixi.js';
-import type { Texture } from 'pixi.js';
+import { createNode, UIElement } from '../framework/ui/UIElement.ts';
 import type { Side } from './CoinRound.ts';
+import { landingEasing, planLanding } from './coinMotion.ts';
 
-const HALF_TURN = Math.PI;
-const SPIN_SPEED = 0.019; // Radians per millisecond: three turns per second.
+const SPIN_SPEED = 1.08; // Degrees per millisecond: three turns per second.
+const RISE_MS = 320;
+const HOVER_MS = 700;
+/** With a fast answer the coin would come down before it finished going up. */
+const SHORTEST_FLIGHT_MS = 600;
 const LANDING_MS = 900;
-const CANCEL_MS = 500;
+const FADE_MS = 220;
 
-/** The coin. Its angle is all there is to it: 0 shows heads, half a turn shows tails. */
-export class Coin extends Container {
-  private readonly _faces: Record<Side, Sprite>;
-  private _angle = 0;
+/** Dark discs stacked between the two faces. Seen from the side, they are the thickness of the coin. */
+const EDGE_DISCS = 7;
+
+/** At rest the coin leans back a little, so that its edge shows and it does not look like a flat picture. */
+const LEAN = 12;
+const turned = (angle: number) => `rotateX(${angle + LEAN}deg)`;
+
+/** The coin at a height, from 0 (resting) to 1 (the top). `--rise` is the space the layout has above it. */
+const coinAt = (height: number) =>
+  `translateY(calc(var(--rise) * ${-height})) rotate(${-9 * height}deg) scale(${1 - 0.14 * height})`;
+const shadowAt = (height: number) => ({ transform: `scale(${1 - 0.45 * height})`, opacity: 1 - 0.65 * height });
+
+/**
+ * The coin: two pictures, back to back, turned in 3D by the browser.
+ *
+ * It spins for as long as it takes and only stops when it is told on which side. CSS gives it its
+ * size and its place, and all distances here are relative to them, so it can be resized in the air.
+ * The movement runs in the browser's compositor: it stays smooth even if this code is busy.
+ *
+ * The flip also runs with "reduce motion" on. It is not decoration, it is how the player gets the
+ * result, and many PCs report that setting only because Windows has its window effects turned off.
+ */
+export class Coin extends UIElement {
+  private readonly _faces: HTMLImageElement[];
+  private readonly _body: HTMLElement;
+  private readonly _flight: HTMLElement;
+  private readonly _shadow = createNode('div', { class: 'coin-shadow' });
   private _restAngle = 0;
-  private _spinning = false;
-  private _cancelling: { elapsed: number; done: () => void } | null = null;
-  private _landing: { from: number; to: number; elapsed: number; done: () => void } | null = null;
+  private _spin: Animation | null = null;
+  /** Going up and staying there. */
+  private _airborne: Animation[] = [];
 
-  constructor(textures: Record<Side, Texture>) {
-    super();
-    this._faces = { heads: new Sprite(textures.heads), tails: new Sprite(textures.tails) };
-    for (const face of Object.values(this._faces)) {
-      face.anchor.set(0.5);
-      this.addChild(face);
-    }
-    this._render();
+  constructor(images: Record<Side, string>) {
+    super(createNode('div', { class: 'coin' }));
+    this._faces = (['heads', 'tails'] as const).map((side) => {
+      const image = createNode('img', { class: `coin-face coin-${side}` });
+      image.src = images[side];
+      image.alt = '';
+      return image;
+    });
+    const edge = Array.from({ length: EDGE_DISCS }, (_, index) => {
+      const disc = createNode('div', { class: 'coin-edge' });
+      disc.style.setProperty('--depth', String(index / (EDGE_DISCS - 1) - 0.5));
+      return disc;
+    });
+    this._body = createNode('div', { class: 'coin-body' }, [createNode('div', { class: 'coin-rim' }), ...edge, ...this._faces]);
+    this._flight = createNode('div', { class: 'coin-flight' }, [this._body]);
+    this.root.append(createNode('div', { class: 'coin-glow' }), this._shadow, this._flight);
   }
 
-  /** Spins until it is told where to land. */
+  /** Resolves when the pictures can be drawn. Showing the coin before that would show half a coin. */
+  async load(): Promise<void> {
+    await Promise.all(this._faces.map((face) => face.decode()));
+  }
+
+  /** Goes up and spins until it is told where to land. */
   spin(): void {
-    this._restAngle = this._angle;
-    this._spinning = true;
+    this._spin = this._body.animate(
+      { transform: [turned(this._restAngle), turned(this._restAngle + 360)] },
+      { duration: 360 / SPIN_SPEED, iterations: Infinity },
+    );
+    const rise = { duration: RISE_MS, easing: 'cubic-bezier(0.2, 0.7, 0.4, 1)', fill: 'forwards' } as const;
+    const hover = { duration: HOVER_MS, delay: RISE_MS, easing: 'ease-in-out', iterations: Infinity, direction: 'alternate' } as const;
+    this._airborne = [
+      this._flight.animate({ transform: [coinAt(0), coinAt(1)] }, rise),
+      this._flight.animate({ transform: [coinAt(1), coinAt(0.86)] }, hover),
+      this._shadow.animate([shadowAt(0), shadowAt(1)], rise),
+      this._shadow.animate([shadowAt(1), shadowAt(0.86)], hover),
+    ];
   }
 
-  /** Slows down from the angle it has now, whatever it is, and stops on that side. */
-  landOn(side: Side): Promise<void> {
-    const offset = side === 'heads' ? 0 : HALF_TURN;
-    // Enough turns that slowing down looks natural, ending exactly on the side.
-    const least = this._angle + (SPIN_SPEED * LANDING_MS) / 2;
-    const to = Math.ceil((least - offset) / (2 * HALF_TURN)) * 2 * HALF_TURN + offset;
-    this._spinning = false;
-    return new Promise((done) => { this._landing = { from: this._angle, to, elapsed: 0, done }; });
+  /** Comes down on that side, from whatever angle and height it has. Resolves when it is at rest. */
+  async landOn(side: Side): Promise<void> {
+    const spin = this._spin;
+    if (spin === null) throw new Error('The coin has to be in the air to land');
+
+    const flown = Number(spin.currentTime ?? 0);
+    if (flown < SHORTEST_FLIGHT_MS) await new Promise((done) => setTimeout(done, SHORTEST_FLIGHT_MS - flown));
+
+    // Both animations are given the same moment, so there is no frame between the end of one and the
+    // start of the other in which the coin could jump.
+    const now = document.timeline.currentTime;
+    const angle = this._restAngle + Number(spin.currentTime ?? 0) * SPIN_SPEED;
+    const landing = planLanding(angle, side, SPIN_SPEED, LANDING_MS);
+    const turn = this._body.animate(
+      { transform: [turned(angle), turned(landing.to)] },
+      { duration: LANDING_MS, easing: landingEasing(landing), fill: 'forwards' },
+    );
+
+    // Falls, touches down with the last half turn still to go, and bounces twice.
+    const heights = [0, 0.2, 0, 0.05, 0];
+    const offsets = [0.5, 0.68, 0.84, 0.92, 1];
+    const easings = ['ease-out', 'ease-in', 'ease-out', 'ease-in', 'linear'];
+    const path = (at: (height: number) => Keyframe) =>
+      heights.map((height, index) => ({ ...at(height), offset: offsets[index]!, easing: easings[index]! }));
+    const coinNow = getComputedStyle(this._flight).transform;
+    const { transform, opacity } = getComputedStyle(this._shadow);
+    const fall = { duration: LANDING_MS, fill: 'forwards' } as const;
+    const down = [
+      this._flight.animate([{ transform: coinNow, easing: 'ease-in' }, ...path((height) => ({ transform: coinAt(height) }))], fall),
+      this._shadow.animate([{ transform, opacity, easing: 'ease-in' }, ...path(shadowAt)], fall),
+    ];
+    for (const animation of [turn, ...down]) animation.startTime = now;
+
+    await turn.finished;
+    this._rest(landing.to);
+    for (const animation of [turn, ...down]) animation.cancel();
   }
 
   /**
@@ -47,43 +124,23 @@ export class Coin extends Container {
    * because coming down on a side would look like one.
    */
   cancelSpin(): Promise<void> {
-    return new Promise((done) => { this._cancelling = { elapsed: 0, done }; });
+    return this._fadeTo(this._restAngle);
   }
 
-  update(elapsedMs: number): void {
-    if (this._spinning) this._angle += SPIN_SPEED * elapsedMs;
-    if (this._landing !== null) {
-      const landing = this._landing;
-      landing.elapsed = Math.min(landing.elapsed + elapsedMs, LANDING_MS);
-      const left = 1 - landing.elapsed / LANDING_MS;
-      this._angle = landing.from + (landing.to - landing.from) * (1 - left * left);
-      if (landing.elapsed === LANDING_MS) {
-        this._landing = null;
-        landing.done();
-      }
-    }
-    if (this._cancelling !== null) {
-      const cancelling = this._cancelling;
-      cancelling.elapsed = Math.min(cancelling.elapsed + elapsedMs, CANCEL_MS);
-      const progress = cancelling.elapsed / CANCEL_MS;
-      this.alpha = Math.abs(1 - 2 * progress);
-      if (progress >= 0.5 && this._spinning) {
-        this._spinning = false;
-        this._angle = this._restAngle;
-      }
-      if (progress === 1) {
-        this._cancelling = null;
-        cancelling.done();
-      }
-    }
-    this._render();
+  private async _fadeTo(angle: number): Promise<void> {
+    const fade = this.root.animate({ opacity: [1, 0] }, { duration: FADE_MS, fill: 'forwards' });
+    await fade.finished;
+    this._rest(angle);
+    await this.root.animate({ opacity: [0, 1] }, { duration: FADE_MS }).finished;
+    fade.cancel();
   }
 
-  private _render(): void {
-    // Seen from the front, a turning disc is an ellipse as tall as the cosine of its angle.
-    const height = Math.cos(this._angle);
-    this._faces.heads.visible = height >= 0;
-    this._faces.tails.visible = height < 0;
-    this._faces.heads.scale.y = this._faces.tails.scale.y = Math.abs(height);
+  private _rest(angle: number): void {
+    this._restAngle = angle % 360;
+    this._body.style.transform = turned(this._restAngle);
+    for (const animation of this._airborne) animation.cancel();
+    this._spin?.cancel();
+    this._airborne = [];
+    this._spin = null;
   }
 }

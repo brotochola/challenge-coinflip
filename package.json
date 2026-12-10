@@ -21,7 +21,6 @@
     "typecheck:game": "tsc -p game && tsc -p game/tsconfig.node.json"
   },
   "dependencies": {
-    "pixi.js": "8.23.0",
     "ws": "^8.22.1"
   },
   "devDependencies": {

@@ -1,0 +1,17 @@
+{
+  "seed": "chaos",
+  "startingBalance": 1000.00,
+  "tiers": [
+    { "upTo": 20, "multiplier": 1.95 },
+    { "upTo": 100, "multiplier": 1.90 },
+    { "upTo": 500, "multiplier": 1.85 },
+    { "upTo": null, "multiplier": 1.80 }
+  ],
+  "faults": {
+    "latency": { "probability": 0.4, "delayMs": 2000 },
+    "internalError": { "probability": 0.5 },
+    "socketDrop": { "intervalMs": 45000, "jitterMs": 30000 },
+    "tierShift": { "probabilityPerMinute": 1, "delta": 0.05 },
+    "duplicate": { "probability": 0.3 }
+  }
+}

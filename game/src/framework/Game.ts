@@ -1,0 +1,244 @@
+import { Application } from 'pixi.js';
+import { BrowserSessionStore } from './net/SessionStore.ts';
+import { ServerConnection } from './net/ServerConnection.ts';
+import type { ConnectionStatus } from './net/ServerConnection.ts';
+import type { Round, RoundGuard } from './net/protocol.ts';
+import { QuoteKeeper } from './round/QuoteKeeper.ts';
+import { RoundFlow } from './round/RoundFlow.ts';
+import type { FlowState, PlayOutcome } from './round/RoundFlow.ts';
+import type { GameTexts } from './GameTexts.ts';
+import { AlertDialog } from './ui/AlertDialog.ts';
+import { BalancePanel } from './ui/BalancePanel.ts';
+import { BetSelector } from './ui/BetSelector.ts';
+import type { BetOptions } from './ui/BetSelector.ts';
+import { Button } from './ui/Button.ts';
+import { Message } from './ui/Message.ts';
+import { QuotePanel } from './ui/QuotePanel.ts';
+
+/** When a wait is long enough to say something about it. */
+const SLOW_AFTER_MS = 3_000;
+const VERY_SLOW_AFTER_MS = 10_000;
+const TOAST_MS = 3_500;
+
+export type GameOptions<TRound extends Round> = {
+  /** The server's name for the game: the last part of the socket's address. */
+  id: string;
+  clientVersion: string;
+  isRound: RoundGuard<TRound>;
+  bet: Omit<BetOptions, 'label'>;
+  texts: GameTexts;
+};
+
+/** A place on the screen, in CSS pixels. */
+export type Area = { x: number; y: number; width: number; height: number };
+
+const find = (selector: string): HTMLElement => document.querySelector<HTMLElement>(selector)!;
+
+/**
+ * Everything a bet-and-watch game shares: connecting, betting, recovering, and telling the player
+ * what is going on. A game extends it and writes only what is its own: its controls and its scene.
+ *
+ * `present` is the only door through which a result reaches the scene, and what goes through it is
+ * always a round the server sent.
+ */
+export abstract class Game<TRound extends Round, TChoice extends Record<string, unknown>> {
+  protected readonly app = new Application();
+  private readonly _texts: GameTexts;
+  private readonly _connection: ServerConnection<TRound>;
+  private readonly _quotes: QuoteKeeper<TRound>;
+  private readonly _flow: RoundFlow<TRound, TChoice>;
+  private readonly _balancePanel: BalancePanel;
+  private readonly _betSelector: BetSelector;
+  private readonly _quotePanel: QuotePanel;
+  private readonly _playButton: Button;
+  private readonly _banner = new Message('banner');
+  private readonly _toast = new Message('toast');
+  private readonly _alert = new AlertDialog();
+  private _slowTimers: number[] = [];
+  /** The connection is often ready before the images are, and a bet needs something to show it. */
+  private _sceneReady = false;
+
+  constructor({ id, clientVersion, isRound, bet, texts }: GameOptions<TRound>) {
+    this._texts = texts;
+    const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+    this._connection = new ServerConnection<TRound>({
+      url: `${scheme}://${location.host}/games/${id}`,
+      clientVersion,
+      session: new BrowserSessionStore(id, new URLSearchParams(location.search).get('userId')),
+      isRound,
+    });
+    this._quotes = new QuoteKeeper(this._connection, bet.initial);
+    this._flow = new RoundFlow(this._connection, this._quotes);
+    this._balancePanel = new BalancePanel(texts.balance);
+    this._betSelector = new BetSelector({ ...bet, label: texts.bet });
+    this._quotePanel = new QuotePanel({ multiplier: texts.multiplier, win: texts.potentialWin });
+    this._playButton = new Button('main-button', texts.play);
+  }
+
+  /** Controls that only this game has. They go above the bet. */
+  protected abstract createControls(): HTMLElement[];
+  /** Loads what the scene needs and adds it to `app.stage`. */
+  protected abstract createScene(): Promise<void>;
+  /** Puts the scene in the space the layout left for it. Runs again when the screen turns. */
+  protected abstract layout(area: Area): void;
+  protected abstract setControlsEnabled(enabled: boolean): void;
+  /** What the player chose, in the fields place_round expects. */
+  protected abstract currentChoice(): TChoice;
+  /** The bet is on its way and there is no result yet. This has to look good for as long as it takes. */
+  protected abstract launch(): void;
+  /** Plays the animation that ends in this round's result. */
+  protected abstract present(round: TRound): Promise<void>;
+  /** The result has been seen: celebrate, or not. */
+  protected abstract celebrate(round: TRound): void;
+  /** There is no result to show. The scene goes back to rest without looking like one. */
+  protected abstract cancelLaunch(): Promise<void>;
+
+  async start(): Promise<void> {
+    find('#top').append(this._balancePanel.root);
+    find('#controls').append(
+      ...this.createControls(),
+      this._betSelector.root,
+      this._quotePanel.root,
+      this._playButton.root,
+    );
+    find('#stage').append(this._banner.root, this._toast.root);
+    document.body.append(this._alert.root);
+    this._refreshControls();
+
+    const sceneReady = this._startScene();
+    this._listen(sceneReady);
+    this._connection.connect();
+    await sceneReady;
+  }
+
+  /** A short message over the stage. */
+  protected say(text: string): void {
+    this._toast.show(text, TOAST_MS);
+  }
+
+  private async _startScene(): Promise<void> {
+    await this.app.init({
+      canvas: find('#scene') as HTMLCanvasElement,
+      resizeTo: window,
+      backgroundAlpha: 0,
+      antialias: true,
+      autoDensity: true,
+      // Phones report up to 4x; above 2x the extra pixels cost GPU time and nobody sees them.
+      resolution: Math.min(window.devicePixelRatio, 2),
+      preference: 'webgl',
+    });
+    await this.createScene();
+    const stage = find('#stage');
+    // Also runs once when it starts observing.
+    new ResizeObserver(() => this.layout(stage.getBoundingClientRect())).observe(stage);
+    this._sceneReady = true;
+    this._refreshControls();
+  }
+
+  private _listen(sceneReady: Promise<void>): void {
+    this._playButton.on('press', () => void this._play());
+    this._betSelector.on('change', (bet) => this._quotes.setBet(bet));
+    this._quotes.on('change', () => this._refreshControls());
+    this._flow.on('balance', (balance) => {
+      this._balancePanel.setBalance(balance);
+      this._refreshControls();
+    });
+    this._flow.on('state', (state) => this._onState(state));
+    this._flow.on('openRound', (round) => {
+      // A reload in the middle of a round: play it again from the start, with the result it already has.
+      void sceneReady.then(() => {
+        this.say(this._texts.finishingLastRound);
+        this.launch();
+        return this._show(round);
+      });
+    });
+    this._connection.on('status', (status) => this._onStatus(status));
+    this._connection.on('welcome', ({ sessionLost }) => { if (sessionLost) this._tell('sessionLost'); });
+
+    // The moments when a phone's connection has probably died without saying so.
+    window.addEventListener('online', () => this._connection.checkNow());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this._connection.checkNow(); });
+  }
+
+  private async _play(): Promise<void> {
+    if (!this._sceneReady || !this._flow.canPlay) return;
+    this.launch();
+    const outcome = await this._flow.play(this.currentChoice());
+    if (outcome.kind !== 'round') {
+      await this.cancelLaunch();
+      this._explain(outcome);
+      return;
+    }
+    const { round, quotedMultiplier } = outcome;
+    if (round.multiplier !== quotedMultiplier) {
+      this.say(this._texts.multiplierApplied(round.multiplier, quotedMultiplier));
+    }
+    await this._show(round);
+  }
+
+  private async _show(round: TRound): Promise<void> {
+    await this.present(round);
+    this.celebrate(round);
+    // Only now: a round acknowledged earlier would be lost if the page reloaded before the player saw it.
+    await this._flow.settle(round);
+  }
+
+  /** Why there is no result. Every text about money here is something the server confirmed. */
+  private _explain(outcome: Exclude<PlayOutcome<TRound>, { kind: 'round' }>): void {
+    const { alerts } = this._texts;
+    if (outcome.kind === 'multiplier-changed') {
+      const { title, text, accept, decline } = alerts.multiplierChanged(outcome.from, outcome.to);
+      this._alert.show({ title, text, actions: [{ label: accept, onPress: () => void this._play() }, { label: decline }] });
+    } else if (outcome.kind === 'not-placed') {
+      if (outcome.reason === 'server') {
+        const { title, text, retry, close } = alerts.notPlaced;
+        this._alert.show({ title, text, actions: [{ label: retry, onPress: () => void this._play() }, { label: close }] });
+      } else {
+        this._tell(outcome.reason === 'balance' ? 'notEnoughBalance' : 'betNotAllowed');
+      }
+    }
+    // A lost session and a tab that was replaced have an alert of their own, because they can also happen at rest.
+  }
+
+  private _tell(alert: 'sessionLost' | 'notEnoughBalance' | 'betNotAllowed' | 'rejected', onPress?: () => void): void {
+    const { title, text, close } = this._texts.alerts[alert];
+    this._alert.show({ title, text, actions: [{ label: close, ...(onPress ? { onPress } : {}) }] });
+  }
+
+  private _onStatus(status: ConnectionStatus): void {
+    if (status === 'reconnecting') this._banner.show(this._texts.reconnecting);
+    else this._banner.hide();
+    if (status === 'replaced') {
+      const { title, text, takeOver } = this._texts.alerts.replaced;
+      this._alert.show({ title, text, actions: [{ label: takeOver, onPress: () => this._connection.takeOver() }] });
+    }
+    if (status === 'rejected') this._tell('rejected', () => location.reload());
+    this._refreshControls();
+  }
+
+  private _onState(state: FlowState): void {
+    if (state === 'requesting' && this._slowTimers.length === 0) {
+      this._slowTimers = [
+        window.setTimeout(() => this._toast.show(this._texts.slow), SLOW_AFTER_MS),
+        window.setTimeout(() => this._toast.show(this._texts.verySlow), VERY_SLOW_AFTER_MS),
+      ];
+    } else if (state !== 'requesting' && state !== 'recovering' && this._slowTimers.length > 0) {
+      this._slowTimers.forEach(clearTimeout);
+      this._slowTimers = [];
+      this._toast.hide();
+    }
+    this._refreshControls();
+  }
+
+  private _refreshControls(): void {
+    const { state, balance, canPlay } = this._flow;
+    const resting = state === 'idle' || state === 'settled';
+    this._betSelector.max = balance;
+    this._betSelector.enabled = resting;
+    this.setControlsEnabled(resting);
+    this._playButton.enabled = this._sceneReady && canPlay && this._betSelector.bet <= balance;
+    this._playButton.waiting = !resting;
+    // During a round the panel keeps the numbers the player bet with.
+    if (resting || this._quotes.current === null) this._quotePanel.setQuote(this._quotes.current);
+  }
+}

@@ -1,0 +1,24 @@
+type Notice = { title: string; text: string; close: string };
+
+/** Every text the framework shows. Each game provides its own, so translating one is changing one file. */
+export type GameTexts = {
+  balance: string;
+  bet: string;
+  multiplier: string;
+  potentialWin: string;
+  play: string;
+  reconnecting: string;
+  finishingLastRound: string;
+  slow: string;
+  verySlow: string;
+  multiplierApplied(applied: number, quoted: number): string;
+  alerts: {
+    notPlaced: { title: string; text: string; retry: string; close: string };
+    multiplierChanged(from: number, to: number): { title: string; text: string; accept: string; decline: string };
+    replaced: { title: string; text: string; takeOver: string };
+    notEnoughBalance: Notice;
+    betNotAllowed: Notice;
+    sessionLost: Notice;
+    rejected: Notice;
+  };
+};

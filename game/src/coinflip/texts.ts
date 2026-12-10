@@ -1,0 +1,50 @@
+import type { GameTexts } from '../framework/GameTexts.ts';
+import { formatMultiplier } from '../framework/ui/format.ts';
+
+type CoinTexts = {
+  heads: string;
+  tails: string;
+  won(side: string, payout: string): string;
+  lost(side: string): string;
+};
+
+export const texts: GameTexts & CoinTexts = {
+  heads: 'Heads',
+  tails: 'Tails',
+  won: (side, payout) => `${side}! You won ${payout}`,
+  lost: (side) => `${side}. Better luck next time`,
+  balance: 'Balance',
+  bet: 'Bet',
+  multiplier: 'Pays',
+  potentialWin: 'To win',
+  play: 'Flip',
+  reconnecting: 'Reconnecting…',
+  finishingLastRound: 'Finishing your last flip',
+  slow: 'Waiting for the server…',
+  // Not "you were not charged": at this point nobody knows.
+  verySlow: 'The connection is slow. We will check your bet as soon as we are back.',
+  multiplierApplied: (applied, quoted) => `This flip pays ${formatMultiplier(applied)}, not ${formatMultiplier(quoted)}: it changed before your bet`,
+  alerts: {
+    notPlaced: {
+      title: 'Bet not placed',
+      text: 'We could not place your bet. You were not charged.',
+      retry: 'Try again',
+      close: 'Close',
+    },
+    multiplierChanged: (from, to) => ({
+      title: 'New multiplier',
+      text: `It was ${formatMultiplier(from)} and now it is ${formatMultiplier(to)}. Your bet has not been placed.`,
+      accept: `Flip at ${formatMultiplier(to)}`,
+      decline: 'Not now',
+    }),
+    replaced: {
+      title: 'Playing somewhere else',
+      text: 'The game is open in another tab or device. Only one can play at a time.',
+      takeOver: 'Play here',
+    },
+    notEnoughBalance: { title: 'Not enough balance', text: 'Your balance does not cover this bet. Choose a smaller one.', close: 'OK' },
+    betNotAllowed: { title: 'Bet not allowed', text: 'The server did not accept this bet. Choose another amount.', close: 'OK' },
+    sessionLost: { title: 'Your session expired', text: 'We started a new one. The balance on screen is the current one.', close: 'OK' },
+    rejected: { title: 'Game not available', text: 'The server does not recognize this game or this player.', close: 'Reload' },
+  },
+};

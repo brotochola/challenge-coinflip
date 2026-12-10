@@ -3,16 +3,24 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#07141f" />
-    <title>Coin Flip</title>
-    <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #07141f; }
-      #scene { position: fixed; inset: 0; display: block; }
-    </style>
+    <meta name="theme-color" content="#0f0f0f" />
+    <title>Coin Toss</title>
+    <link rel="stylesheet" href="/src/framework/ui/ui.css" />
+    <link rel="stylesheet" href="/src/coinflip/coinflip.css" />
   </head>
   <body>
-    <!-- Pixi draws the scene here. The controls will be HTML elements on top of it. -->
+    <!-- In HTML and not in Pixi, so that it is on screen while Pixi is still downloading. -->
+    <picture>
+      <source media="(min-aspect-ratio: 1/1)" srcset="/src/coinflip/art/bg-landscape.webp" />
+      <img class="background" src="/src/coinflip/art/bg-portrait.webp" alt="" />
+    </picture>
     <canvas id="scene"></canvas>
+    <main class="game">
+      <header id="top" class="top"></header>
+      <!-- Left empty by the layout. The scene reads where it is and puts the coin there. -->
+      <section id="stage" class="stage"></section>
+      <section id="controls" class="controls"></section>
+    </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

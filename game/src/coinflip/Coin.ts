@@ -1,8 +1,8 @@
-import { Quaternion, Vector3 } from 'three';
+import { Quat, Vec3 } from 'ogl';
 import { createNode, UIElement } from '../framework/ui/UIElement.ts';
 import type { Side } from './CoinRound.ts';
-import { CoinScene, FLOOR_NORMAL, FLOOR_TILT, HALF_THICKNESS } from './coinScene.ts';
-import type { FaceMaps } from './coinScene.ts';
+import { HALF_THICKNESS } from './coinMesh.ts';
+import { CoinScene, FLOOR_NORMAL, FLOOR_TILT } from './coinScene.ts';
 import { planLanding } from './coinMotion.ts';
 
 const SPIN_SPEED = 1.08; // Degrees per millisecond: three turns per second.
@@ -20,9 +20,9 @@ const WIN_LIGHT_MS = 4_000;
 /** From lying on the pitch to facing the player. */
 const STAND_UP = 90 - (FLOOR_TILT * 180) / Math.PI;
 
-const X = new Vector3(1, 0, 0);
-const Y = new Vector3(0, 1, 0);
-const Z = new Vector3(0, 0, 1);
+const X = new Vec3(1, 0, 0);
+const Y = new Vec3(0, 1, 0);
+const Z = new Vec3(0, 0, 1);
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 const easeOut = (u: number) => 1 - (1 - u) ** 3;
 const easeInOut = (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2);
@@ -36,22 +36,22 @@ const overshoot = (u: number) => 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2;
 export class Coin extends UIElement {
   private readonly _canvas = createNode('canvas', { class: 'coin-canvas' });
   private readonly _scene = new CoinScene(this._canvas);
-  private readonly _faces: Record<Side, FaceMaps>;
-  private readonly _turn = new Quaternion();
+  private readonly _reliefUrl: string;
+  private readonly _turn = new Quat();
   /** Sets the pose of the coin for a moment, in milliseconds. */
   private _pose: (now: number) => void = () => {};
   private _angle = 0;
   private _flightStart = 0;
   private _lightTimer = 0;
 
-  constructor(faces: Record<Side, FaceMaps>) {
+  constructor(reliefUrl: string) {
     super(createNode('div', { class: 'coin' }));
-    this._faces = faces;
+    this._reliefUrl = reliefUrl;
     this.root.append(createNode('div', { class: 'coin-glow' }), createNode('div', { class: 'coin-rays' }), this._canvas);
   }
 
   async load(): Promise<void> {
-    await this._scene.load(this._faces);
+    await this._scene.load(this._reliefUrl);
   }
 
   /** To be called once it is in the page, because it needs to know its size. */
@@ -79,19 +79,19 @@ export class Coin extends UIElement {
     this.root.classList.remove('has-won', 'has-lost');
     const { coin, places } = this._scene;
     const start = performance.now();
-    const from = coin.position.clone();
-    const turnFrom = coin.quaternion.clone();
+    const from = new Vec3().copy(coin.position);
+    const turnFrom = new Quat().copy(coin.quaternion);
     const angle = this._angle;
     this._flightStart = start;
     this._pose = (now) => {
       const time = Math.max(0, now - start);
       const up = Math.min(1, time / RISE_MS);
-      coin.position.lerpVectors(from, places.top, easeOut(up));
+      coin.position.copy(from).lerp(places.top, easeOut(up));
       if (up === 1) coin.position.y += Math.sin((time - RISE_MS) / 260) * 0.09;
       this._angle = angle + time * SPIN_SPEED;
       this._orient(this._angle, 0, -9 * easeOut(up));
       // At rest it was swaying. It starts from that exact pose.
-      if (time < 120) coin.quaternion.slerpQuaternions(turnFrom, coin.quaternion.clone(), time / 120);
+      if (time < 120) coin.quaternion.slerp(turnFrom, 1 - time / 120);
       this._scene.height = coin.position.y - places.floor.y;
     };
   }
@@ -116,7 +116,7 @@ export class Coin extends UIElement {
   /** Down to the pitch, two bounces and a wobble. It ends flat, with that side up. */
   private _fall(side: Side): Promise<void> {
     const { coin, places } = this._scene;
-    const from = coin.position.clone();
+    const from = new Vec3().copy(coin.position);
     const roll = -9;
     const yaw = (Math.random() - 0.5) * 70;
     const angle = this._angle;
@@ -136,37 +136,37 @@ export class Coin extends UIElement {
       if (wobble > 0 && wobble < 1) {
         const lean = radians(13) * (1 - wobble) ** 1.6 * Math.min(1, wobble * 5);
         const around = 5 * wobble + 9 * wobble ** 2;
-        const axis = new Vector3(Math.cos(around), 0, Math.sin(around)).applyQuaternion(new Quaternion().setFromUnitVectors(Y, FLOOR_NORMAL));
-        coin.quaternion.premultiply(this._turn.setFromAxisAngle(axis, lean));
+        const axis = new Vec3(Math.cos(around), 0, Math.sin(around)).applyQuaternion(this._turn.fromAxisAngle(X, FLOOR_TILT));
+        this._turnBy(axis, lean);
       }
 
       // How far its centre is from the pitch when it is touching it, for the way it is leaning now.
-      const flat = Math.abs(Z.clone().applyQuaternion(coin.quaternion).dot(FLOOR_NORMAL));
+      const flat = Math.abs(new Vec3().copy(Z).applyQuaternion(coin.quaternion).dot(FLOOR_NORMAL));
       const touching = Math.sqrt(1 - Math.min(1, flat) ** 2) + HALF_THICKNESS * flat;
-      const start = from.clone().sub(places.floor);
-      const drop = start.dot(FLOOR_NORMAL);
-      const aside = start.addScaledVector(FLOOR_NORMAL, -drop);
+      const aside = new Vec3().copy(from).sub(places.floor);
+      const drop = aside.dot(FLOOR_NORMAL);
+      aside.sub(new Vec3().copy(FLOOR_NORMAL).multiply(drop));
       let height = fallen < 1 ? Math.max(touching, drop * (1 - fallen ** 2)) : touching;
       let since = time - FALL_MS;
       for (const bounce of BOUNCES) {
         if (since > 0 && since < bounce.ms) height += (bounce.height * 4 * since * (bounce.ms - since)) / bounce.ms ** 2;
         since -= bounce.ms;
       }
-      coin.position.copy(places.floor).addScaledVector(FLOOR_NORMAL, height).addScaledVector(aside, 1 - fallen);
+      coin.position.copy(FLOOR_NORMAL).multiply(height).add(places.floor).add(aside.multiply(1 - fallen));
       this._scene.height = height;
     });
   }
 
   private _liftToPlayer(): Promise<void> {
     const { coin, places } = this._scene;
-    const from = coin.position.clone();
-    const turnFrom = coin.quaternion.clone();
+    const from = new Vec3().copy(coin.position);
+    const turnFrom = new Quat().copy(coin.quaternion);
     this._angle += STAND_UP;
-    const facing = new Quaternion().setFromAxisAngle(X, radians(this._angle));
+    const facing = new Quat().fromAxisAngle(X, radians(this._angle));
     return this._play(LIFT_MS, (time) => {
       const u = time / LIFT_MS;
-      coin.position.lerpVectors(from, places.hero, overshoot(u));
-      coin.quaternion.slerpQuaternions(turnFrom, facing, easeInOut(u));
+      coin.position.copy(from).lerp(places.hero, overshoot(u));
+      coin.quaternion.copy(turnFrom).slerp(facing, easeInOut(u));
       this._scene.height = coin.position.y - places.floor.y;
     });
   }
@@ -179,8 +179,8 @@ export class Coin extends UIElement {
       const swing = Math.min(1, time / 1.2);
       coin.position.copy(places.hero);
       this._orient(this._angle, 0, 0);
-      coin.quaternion.premultiply(this._turn.setFromAxisAngle(Y, radians(17) * Math.sin(time * 1.15) * swing));
-      coin.quaternion.premultiply(this._turn.setFromAxisAngle(X, radians(7) * Math.sin(time * 0.8) * swing));
+      this._turnBy(Y, radians(17) * Math.sin(time * 1.15) * swing);
+      this._turnBy(X, radians(7) * Math.sin(time * 0.8) * swing);
       this._scene.height = coin.position.y - places.floor.y;
     };
   }
@@ -199,18 +199,21 @@ export class Coin extends UIElement {
 
   /** `angle` is the flip, `yaw` turns it on the pitch, and `roll` tilts the axis it flips around. */
   private _orient(angle: number, yaw: number, roll: number): void {
-    const { quaternion } = this._scene.coin;
-    quaternion.setFromAxisAngle(X, radians(angle));
-    if (roll !== 0) quaternion.premultiply(this._turn.setFromAxisAngle(Z, radians(roll)));
-    if (yaw !== 0) quaternion.premultiply(this._turn.setFromAxisAngle(FLOOR_NORMAL, radians(yaw)));
+    this._scene.coin.quaternion.fromAxisAngle(X, radians(angle));
+    if (roll !== 0) this._turnBy(Z, radians(roll));
+    if (yaw !== 0) this._turnBy(FLOOR_NORMAL, radians(yaw));
   }
 
+  /** Turns the coin around an axis of the world, on top of the way it is now. */
+  private _turnBy(axis: Vec3, angle: number): void {
+    const { quaternion } = this._scene.coin;
+    quaternion.multiply(this._turn.fromAxisAngle(axis, angle), quaternion);
+  }
+
+  /** CSS decides where the canvas is and how big the coin looks. The scene follows. */
   private _layout(): void {
-    const stage = this.root.parentElement!.getBoundingClientRect();
-    const radius = this.root.offsetWidth / 2;
-    const own = this.root.getBoundingClientRect();
-    // The canvas covers the window, so the coin can fly over the top bar and land below the stage.
-    Object.assign(this._canvas.style, { left: `${-own.left}px`, top: `${-own.top}px`, width: `${window.innerWidth}px`, height: `${window.innerHeight}px` });
-    this._scene.resize(window.innerWidth, window.innerHeight, stage, radius);
+    const canvas = this._canvas.getBoundingClientRect();
+    const { x, y, width, height } = this.root.parentElement!.getBoundingClientRect();
+    this._scene.resize(canvas.width, canvas.height, { x: x - canvas.x, y: y - canvas.y, width, height }, this.root.offsetWidth / 2);
   }
 }

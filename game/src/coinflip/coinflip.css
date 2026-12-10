@@ -66,4 +66,16 @@
 .coin-rays::after { background: repeating-conic-gradient(#ffd45e 0 4deg, transparent 9deg 31deg, #ffd45e 36deg); }
 .coin.has-won .coin-rays::before, .coin.has-won .coin-rays::after { animation-play-state: running; }
 @keyframes rays-turn { to { transform: rotate(1turn); } }
-.coin-canvas { position: absolute; pointer-events: none; }
+/*
+ * As small as it can be without cutting the coin anywhere in its flight: over the top bar when it goes
+ * up, and a bit below the stage when it lands. Every pixel of it is drawn again in every frame.
+ */
+.coin-canvas {
+  --width: min(100cqw + 2rem, var(--size) * 1.75);
+  position: absolute;
+  top: calc((var(--size) - 100cqh) / 2 - 3.5rem);
+  left: calc((var(--size) - var(--width)) / 2);
+  width: var(--width);
+  height: calc(100cqh + 5rem);
+  pointer-events: none;
+}

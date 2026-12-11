@@ -24,6 +24,8 @@ export type GameTexts = {
   slow: string;
   verySlow: string;
   multiplierApplied(applied: number, quoted: number): string;
+  /** The strip of the last results, and the list behind it. Its columns use `bet` and `multiplier` too. */
+  history: { title: string; note: string; payout: string; close: string };
   alerts: {
     notPlaced: { title: string; text: string; retry: string; close: string };
     multiplierChanged(from: number, to: number): { title: string; text: string; accept: string; decline: string };

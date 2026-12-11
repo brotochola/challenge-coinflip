@@ -29,6 +29,7 @@ export const texts: GameTexts & CoinTexts = {
   // Not "you were not charged": at this point nobody knows.
   verySlow: 'The connection is slow. We will check your bet as soon as we are back.',
   multiplierApplied: (applied, quoted) => `This flip pays ${formatMultiplier(applied)}, not ${formatMultiplier(quoted)}: it changed before your bet`,
+  history: { title: 'Your flips', note: 'On this phone', payout: 'Won', close: 'Close' },
   alerts: {
     notPlaced: {
       title: 'Bet not placed',

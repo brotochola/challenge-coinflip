@@ -1,0 +1,82 @@
+/* The last results, between the balance and the switches: the side that came out, lit if it paid. */
+.history {
+  display: flex;
+  flex-wrap: wrap;
+  /* It gives up its width before anything else in the bar does. What does not fit goes to a hidden second line. */
+  flex: 0 100 auto;
+  gap: 1rem 0.25rem;
+  min-width: calc(1.375rem + 1rem + 2px);
+  height: 3rem;
+  padding: calc(0.8125rem - 1px) 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: #0f0f0fb3;
+}
+.history[hidden] { display: none; }
+/* The older ones step back. */
+.history > .history-chip:nth-child(n + 4) { opacity: 0.6; }
+
+.history-chip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+  font-style: normal;
+  line-height: 1;
+}
+.history-chip.is-win { background: var(--chosen); color: var(--night); box-shadow: 0 0 0.5rem #2ee59d80; }
+.history-chip.is-new { animation: history-in 0.35s cubic-bezier(0.3, 1.6, 0.6, 1); }
+@keyframes history-in { from { transform: scale(0); } }
+
+/* The list, in the box of the alerts. It scrolls inside, and its head stays. */
+.alert-box.history-box {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  width: min(100%, 26rem);
+  max-height: calc(100dvh - 3rem);
+  padding: 1.375rem 1rem 1rem;
+}
+.alert-box .history-note { margin-top: -0.5rem; color: var(--muted); font-size: 0.875rem; }
+/* A darker card inside the box, so that its head can hide the rows that scroll under it. */
+.history-list {
+  --list: #121019;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-content: start;
+  padding: 0 0.5rem 0.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 0.875rem;
+  background: var(--list);
+  list-style: none;
+  text-align: right;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.history-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0.25rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.9375rem;
+}
+.history-head { position: sticky; top: 0; padding-top: 0.625rem; border-top: 0; background: var(--list); color: var(--muted); font-size: 0.8125rem; }
+.history-what { display: flex; align-items: center; gap: 0.5rem; min-width: 0; text-align: left; }
+.history-what small { display: block; margin-top: 0.125rem; color: var(--muted); font-size: 0.75rem; }
+.history-row > .is-win { color: var(--chosen); }
+.history-row > .is-loss { color: var(--muted); }
+/* A phone lying down: more rows in sight. */
+@media (max-height: 480px) {
+  .alert-box.history-box { gap: 0.5rem; padding-top: 1rem; }
+  .alert-box.history-box h2 { font-size: 1.25rem; }
+  .history-row { padding-block: 0.3125rem; }
+}

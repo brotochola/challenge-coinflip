@@ -3,8 +3,9 @@ import { randomId } from '../randomId.ts';
 /**
  * What the client remembers between visits: who the player is and which session to resume.
  *
- * Deliberately nothing else. Balances, quotes and rounds are never stored, because anyone can edit
- * the browser's storage: after a reload they come from the server again.
+ * Deliberately nothing else. Balances, quotes and open rounds are never stored, because anyone can
+ * edit the browser's storage: after a reload they come from the server again. The history keeps the
+ * rounds already seen apart, in RoundLog, only to show them.
  */
 export interface SessionStore {
   readonly userId: string;

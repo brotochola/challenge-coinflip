@@ -17,12 +17,14 @@ import { Message } from './ui/Message.ts';
 import { PayoutCoins } from './ui/PayoutCoins.ts';
 import { QuotePanel } from './ui/QuotePanel.ts';
 import { ResultPanel } from './ui/ResultPanel.ts';
+import { RoundHistory } from './ui/RoundHistory.ts';
 import { ToggleButton } from './ui/ToggleButton.ts';
 import { soundIcon, turboIcon } from './ui/icons.ts';
 import { SoundPlayer } from './audio/SoundPlayer.ts';
 import type { SoundFiles } from './audio/SoundPlayer.ts';
 import { isCalm } from './calm.ts';
 import { Preferences } from './Preferences.ts';
+import { RoundLog } from './RoundLog.ts';
 
 /** When a wait is long enough to say something about it. */
 const SLOW_AFTER_MS = 3_000;
@@ -73,6 +75,8 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   private readonly _hint = new Message('hint');
   private readonly _result = new ResultPanel();
   private readonly _alert = new AlertDialog();
+  private readonly _log: RoundLog<TRound>;
+  private readonly _history: RoundHistory<TRound>;
   private readonly _payoutCoins: PayoutCoins;
   /** A payout shown on the stage whose new balance the server has not sent yet. */
   private _payoutOnItsWay = 0;
@@ -87,12 +91,18 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     this._payoutCoins = new PayoutCoins(payoutCoin);
     this._lowestBet = Math.min(...bet.steps);
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+    const session = new BrowserSessionStore(id, new URLSearchParams(location.search).get('userId'));
     this._connection = new ServerConnection<TRound>({
       url: `${scheme}://${location.host}/games/${id}`,
       clientVersion,
-      session: new BrowserSessionStore(id, new URLSearchParams(location.search).get('userId')),
+      session,
       isRound,
       openSocket,
+    });
+    this._log = new RoundLog({ key: `history:${id}:${session.userId}`, isRound });
+    this._history = new RoundHistory({
+      texts: { ...texts.history, bet: texts.bet, multiplier: texts.multiplier },
+      name: (round) => this.nameResult(round),
     });
     this._quotes = new QuoteKeeper(this._connection, bet.initial);
     this._flow = new RoundFlow(this._connection, this._quotes);
@@ -129,7 +139,8 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
 
   async start(): Promise<void> {
     document.documentElement.classList.toggle('is-calm', isCalm);
-    find('#top').append(this._balancePanel.root, this._turboButton.root, this._soundButton.root);
+    find('#top').append(this._balancePanel.root, this._history.root, this._turboButton.root, this._soundButton.root);
+    this._history.show(this._log.entries);
     find('#controls').append(
       ...this.createControls(),
       this._betSelector.root,
@@ -137,7 +148,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
       this._playButton.root,
     );
     find('#stage').append(this._hint.root, this._result.root, this._banner.root, this._toast.root);
-    document.body.append(this._payoutCoins.root, this._alert.root);
+    document.body.append(this._payoutCoins.root, this._history.panel, this._alert.root);
     this._refreshControls();
 
     const sceneReady = this._startScene();
@@ -272,6 +283,8 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
 
   private async _show(round: TRound): Promise<void> {
     await this.present(round);
+    // Only once the coin has landed: before, the strip would tell the result while it is in the air.
+    if (this._log.add(round)) this._history.show(this._log.entries);
     const name = this.nameResult(round);
     if (round.payout > 0) {
       const counting = this._result.showWin(`${name}! ${this._texts.won}`, round.payout, this.turbo) / 1000;

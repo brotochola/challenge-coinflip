@@ -4,7 +4,7 @@ What I left out or left rough, and why. The time went first to the bet and its r
 
 ## Not checked
 
-- **Real phones.** Everything was measured on a PC, with emulated sizes and a slowed-down processor. Our code is light, but I do not know how a cheap graphics card handles the coin.
+- **Cheap phones.** One real phone was measured, a mid-range Android (Moto G84): 60 frames per second, the first flip possible at 1.96 s on the network of the brief, and no heat in ten minutes of play ([PERFORMANCE.md](PERFORMANCE.md)). I do not know how a cheap graphics card handles the coin.
 - **iPhone and Safari.** The sound and the full-screen layout follow what Safari asks for, but nobody has seen them there.
 - **People.** Nobody who does not know how it works has played it.
 
@@ -19,7 +19,7 @@ What I left out or left rough, and why. The time went first to the bet and its r
 ## Rough edges
 
 - **Without WebGL 2 the coin is simpler.** It is made of CSS, and its relief is only a picture. I have seen it by turning WebGL off in Chrome, not on a device that really has none.
-- **The coin never stops moving,** because that is when the metal looks best. On a phone it means 60 frames per second all the time the game is open, and that uses battery. Slowing down after a minute without a tap would fix it.
+- **The coin never stops moving,** because that is when the metal looks best. On a phone it means 60 frames per second all the time the game is open, and that uses battery. In ten minutes on the Moto G84 the battery warmed only 0.2 °C, but the phone was charging, so how much battery it takes is not measured. Slowing down after a minute without a tap would fix it.
 - **The server can break the 3 seconds.** It delays some replies by 2 s on purpose. If that happens to the first message or the first quote, the loading screen stays until it arrives.
 - **If the script itself does not arrive,** the loading bar stops at two thirds and nobody explains why.
 - **On a very small phone (320×568)** the hint "Pick a side and tap Flip" covers the edge of the coin until the first flip.

@@ -105,7 +105,7 @@ The coin never lands when there is no result, because any side would look like o
 
 **Why that works:** the server answers in order. If the answer to the second question arrives and the first one did not, the first one is lost. If neither arrives, the connection is dead and it is time to reconnect. The limit is 4 s because the server delays some replies by 2 s on purpose.
 
-**Options:** repeating the bet when the time is up, which can charge twice, or waiting forever.
+**Options:** repeating the bet when the time is up, or waiting forever. Repeating would not charge twice with this server: while a round is open, a new bet gets `ROUND_OPEN`. But the brief does not promise that, and after a `ROUND_OPEN` the client would have to ask for the open round anyway. Asking first gets the same answer with one message less.
 
 **Would revisit:** the cleanest fix is on the server. If the client put an id on each bet and the server accepted each id only once, repeating would always be safe.
 

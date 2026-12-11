@@ -10,6 +10,7 @@ What was improved after the first complete version, and what is still open. The 
 | A socket that dies in the middle of a bet | Found after 8 s: 4 s waiting for the bet, 4 s more for the question about the open round | Found 4.5 s after the bet: with a request waiting, 1.5 s of silence sends a ping, and 3 s more with nothing arriving opens a new socket. At rest nothing changed. Two tests: one for the 4.5 s, one where every reply is held 2 s and the socket stays |
 | Decision 7 said that repeating a bet with no answer "can charge twice" | Wrong for this server | Corrected: while a round is open, a new bet gets `ROUND_OPEN` |
 | The load numbers came only from Chrome, which does not slow down a WebSocket | 1.5 s written down | Measured on a real Moto G84 as well: 1.96 s |
+| A history of the flips | None: the server has none to ask for | The last 50 flips of each player, kept on the phone: a strip of the newest results by the balance, and the list on a tap ([DECISIONS 5](DECISIONS.md)) |
 | Escape and the keyboard | Only a tap on the stage hurried the flip | Escape does it too. Space and Enter stay with the focused button |
 | A tool to measure the load | Scripts kept outside the repo | `pnpm measure`: the network of the brief on the files and on the socket, and two builds taking turns |
 | What the server does and the brief does not say | A list in the AI log | A table in ARCHITECTURE.md, each behaviour with what the client does about it |
@@ -25,5 +26,5 @@ What was improved after the first complete version, and what is still open. The 
 | What | Why not |
 |---|---|
 | Checking that the payout matches the side that came out | If the server sent a round that did not add up, the game could only reconnect, and it would do it forever. It needs an error screen of its own first. |
-| A history of the flips, themes | They do not improve what the challenge looks at: the recovery, the feel and the load. |
+| Themes | They do not improve what the challenge looks at: the recovery, the feel and the load. |
 | WebAssembly | The load waits for the network, not the processor. |

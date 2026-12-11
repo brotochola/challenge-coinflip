@@ -63,7 +63,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   private readonly _soundButton: ToggleButton;
   private readonly _preferences = new Preferences();
   protected readonly sounds = new SoundPlayer(this._preferences.get('sound', true));
-  private readonly _loading: LoadingScreen;
+  private readonly _loading = new LoadingScreen(find('#loading'));
   private readonly _background = find('.background');
   private readonly _banner = new Message('banner');
   private readonly _toast = new Message('toast');
@@ -78,7 +78,6 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   constructor({ id, clientVersion, isRound, bet, texts, sounds }: GameOptions<TRound>) {
     this._texts = texts;
     this._soundFiles = sounds;
-    this._loading = new LoadingScreen(find('#loading'), texts.start);
     this._lowestBet = Math.min(...bet.steps);
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
     this._connection = new ServerConnection<TRound>({
@@ -199,8 +198,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     this._flow.on('state', (state) => this._onState(state));
     this._flow.on('openRound', (round) => {
       // A reload in the middle of a round: play it again from the start, with the result it already has.
-      // After Play, or it would happen behind the loading screen, where nobody sees it.
-      void Promise.all([sceneReady, this._loading.started]).then(() => {
+      void sceneReady.then(() => {
         this._betSelector.bet = round.bet;
         this._quotePanel.setQuote(round);
         this._launch();
@@ -222,8 +220,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   }
 
   private async _play(): Promise<void> {
-    // Before Play the game is hidden, but a key could still reach its button.
-    if (!this._sceneReady || !this._loading.isStarted || !this._flow.canPlay) return;
+    if (!this._sceneReady || !this._flow.canPlay) return;
     this._launch();
     const outcome = await this._flow.play(this.currentChoice());
     if (outcome.kind !== 'round') {

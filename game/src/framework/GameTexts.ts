@@ -8,8 +8,6 @@ export type GameTexts = {
   potentialWin: string;
   /** Shown until the first bet of the visit. */
   hint: string;
-  /** The button that ends the loading screen. */
-  start: string;
   play: string;
   playing: string;
   balanceTooLow: string;

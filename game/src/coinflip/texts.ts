@@ -14,7 +14,6 @@ export const texts: GameTexts & CoinTexts = {
   multiplier: 'Pays',
   potentialWin: 'To win',
   hint: 'Pick a side and tap Flip',
-  start: 'Play',
   play: 'Flip',
   playing: 'Flipping…',
   balanceTooLow: 'Balance too low',

@@ -186,6 +186,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
       // A reload in the middle of a round: play it again from the start, with the result it already has.
       void sceneReady.then(() => {
         this._betSelector.bet = round.bet;
+        this._quotePanel.setQuote(round);
         this._launch();
         this._say(this._texts.finishingLastRound);
         return this._show(round);
@@ -309,6 +310,6 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     if (ready && !this._hasPlayed) this._hint.show(this._texts.hint);
     else this._hint.hide();
     // During a round the panel keeps the numbers the player bet with.
-    if (resting || this._quotes.current === null) this._quotePanel.setQuote(this._quotes.current);
+    if (resting) this._quotePanel.setQuote(this._quotes.current);
   }
 }

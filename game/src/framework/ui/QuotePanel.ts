@@ -4,11 +4,14 @@ import { createNode, UIElement } from './UIElement.ts';
 
 const WAITING = '…';
 
+/** What a bet pays. Both a quote and a round say it. */
+type Terms = Pick<Quote, 'bet' | 'multiplier'>;
+
 /** The quoted multiplier and what a win would pay with it. */
 export class QuotePanel extends UIElement {
   private readonly _multiplier = createNode('strong');
   private readonly _win = createNode('strong', { class: 'win' });
-  private _shown: Quote | null = null;
+  private _shown: Terms | null = null;
 
   constructor(labels: { multiplier: string; win: string }) {
     super(createNode('div', { class: 'quote' }));
@@ -20,7 +23,7 @@ export class QuotePanel extends UIElement {
   }
 
   /** Null while there is no quote for the current bet: better nothing than an old number. */
-  setQuote(quote: Quote | null): void {
+  setQuote(quote: Terms | null): void {
     const changed = quote !== null && this._shown !== null && quote.bet === this._shown.bet && quote.multiplier !== this._shown.multiplier;
     this._shown = quote;
     this._multiplier.textContent = quote === null ? WAITING : formatMultiplier(quote.multiplier);

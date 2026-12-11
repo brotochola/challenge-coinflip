@@ -35,14 +35,14 @@
 .history-chip.is-new { animation: history-in 0.35s cubic-bezier(0.3, 1.6, 0.6, 1); }
 @keyframes history-in { from { transform: scale(0); } }
 
-/* The list, in the box of the alerts. It scrolls inside, and its head stays. */
-.alert-box.history-box {
+/* The list, in the box of every dialog. It scrolls inside, and its head stays. */
+.history-dialog .dialog-box {
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   width: min(100%, 26rem);
   max-height: calc(100dvh - 3rem);
   padding: 1.375rem 1rem 1rem;
 }
-.alert-box .history-note { margin-top: -0.5rem; color: var(--muted); font-size: 0.875rem; }
+.history-dialog .history-note { margin-top: -0.5rem; color: var(--muted); font-size: 0.875rem; }
 /* A darker card inside the box, so that its head can hide the rows that scroll under it. */
 .history-list {
   --list: #121019;
@@ -76,7 +76,7 @@
 .history-row > .is-loss { color: var(--muted); }
 /* A phone lying down: more rows in sight. */
 @media (max-height: 480px) {
-  .alert-box.history-box { gap: 0.5rem; padding-top: 1rem; }
-  .alert-box.history-box h2 { font-size: 1.25rem; }
+  .history-dialog .dialog-box { gap: 0.5rem; padding-top: 1rem; }
+  .history-dialog .dialog-box h2 { font-size: 1.25rem; }
   .history-row { padding-block: 0.3125rem; }
 }

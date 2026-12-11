@@ -1,5 +1,6 @@
 import type { Round } from '../net/protocol.ts';
 import type { LoggedRound } from '../RoundLog.ts';
+import { Dialog } from './Dialog.ts';
 import { formatMoney, formatMultiplier } from './format.ts';
 import { createNode, UIElement } from './UIElement.ts';
 import './history.css';
@@ -24,18 +25,21 @@ type RoundHistoryOptions<TRound> = {
 const IN_STRIP = 8;
 const time = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
+/** One result as a small circle: the first letter of what came out, lit if it paid. */
+function chip<TRound extends Round>(round: TRound, name: (round: TRound) => string): HTMLElement {
+  const node = createNode('i', { class: round.payout > 0 ? 'history-chip is-win' : 'history-chip', text: name(round).charAt(0) });
+  node.setAttribute('aria-hidden', 'true');
+  return node;
+}
+
 /**
  * The last results, in a strip next to the balance, and every kept one in a list on a tap. It shows
  * rounds the server sent and the player has already seen. It never decides anything about them.
  */
 export class RoundHistory<TRound extends Round> extends UIElement {
-  /** The list, over the game. The game puts it in the page, under its alerts. */
-  readonly panel: HTMLElement;
-  private readonly _texts: HistoryTexts;
+  /** The list. The game puts it in the page, under its alerts. */
+  readonly list: HistoryDialog<TRound>;
   private readonly _name: (round: TRound) => string;
-  private readonly _list: HTMLElement;
-  private readonly _close: HTMLButtonElement;
-  private _entries: readonly LoggedRound<TRound>[] = [];
   private _newest: string | null = null;
   private _hasShown = false;
 
@@ -46,63 +50,52 @@ export class RoundHistory<TRound extends Round> extends UIElement {
     strip.setAttribute('aria-label', texts.title);
     strip.hidden = true;
     super(strip);
-    this._texts = texts;
     this._name = name;
-
-    this._list = createNode('ol', { class: 'history-list' });
-    this._close = createNode('button', { text: texts.close });
-    this._close.type = 'button';
-    const box = createNode('div', { class: 'alert-box history-box' }, [
-      createNode('h2', { text: texts.title }),
-      createNode('p', { class: 'history-note', text: texts.note }),
-      this._list,
-      createNode('div', { class: 'alert-actions' }, [this._close]),
-    ]);
-    box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-modal', 'true');
-    box.setAttribute('aria-label', texts.title);
-    this.panel = createNode('div', { class: 'alert history-panel' }, [box]);
-    this.panel.hidden = true;
-
-    strip.addEventListener('click', () => this._open());
-    this._close.addEventListener('click', () => this._shut());
-    // A tap outside the list closes it too, and so does Escape.
-    this.panel.addEventListener('click', (event) => { if (event.target === this.panel) this._shut(); });
-    this.panel.addEventListener('keydown', (event) => { if (event.key === 'Escape') this._shut(); });
+    this.list = new HistoryDialog({ texts, name });
+    strip.addEventListener('click', () => this.list.show());
   }
 
   /** The kept rounds, newest first. A round that arrives while the page is open comes in with a little bounce. */
   show(entries: readonly LoggedRound<TRound>[]): void {
     const newest = entries[0]?.round.id ?? null;
     const isNew = this._hasShown && newest !== null && newest !== this._newest;
-    this._entries = entries;
     this._newest = newest;
     this._hasShown = true;
     this.root.hidden = entries.length === 0;
     this.root.replaceChildren(...entries.slice(0, IN_STRIP).map(({ round }, index) => {
-      const chip = this._chip(round);
-      if (index === 0 && isNew) chip.classList.add('is-new');
-      return chip;
+      const node = chip(round, this._name);
+      if (index === 0 && isNew) node.classList.add('is-new');
+      return node;
     }));
-    if (!this.panel.hidden) this._renderList();
+    this.list.setEntries(entries);
+  }
+}
+
+/** Every kept round, newest first: what came out and when, the bet, the multiplier and the payout. */
+class HistoryDialog<TRound extends Round> extends Dialog {
+  private readonly _texts: HistoryTexts;
+  private readonly _name: (round: TRound) => string;
+  private readonly _note: HTMLElement;
+  private readonly _list = createNode('ol', { class: 'history-list' });
+  private _entries: readonly LoggedRound<TRound>[] = [];
+
+  constructor({ texts, name }: RoundHistoryOptions<TRound>) {
+    super({ name: 'history-dialog', dismissible: true });
+    this._texts = texts;
+    this._name = name;
+    this._note = createNode('p', { class: 'history-note', text: texts.note });
   }
 
-  private _open(): void {
+  show(): void {
     this._renderList();
-    this.panel.hidden = false;
+    this.open({ title: this._texts.title, body: [this._note, this._list], actions: [{ label: this._texts.close }] });
     this._list.scrollTop = 0;
-    this._close.focus({ preventScroll: true });
   }
 
-  private _shut(): void {
-    this.panel.hidden = true;
-    this.root.focus({ preventScroll: true });
-  }
-
-  private _chip(round: TRound): HTMLElement {
-    const chip = createNode('i', { class: round.payout > 0 ? 'history-chip is-win' : 'history-chip', text: this._name(round).charAt(0) });
-    chip.setAttribute('aria-hidden', 'true');
-    return chip;
+  /** A round that comes in while the list is open appears in it at once. */
+  setEntries(entries: readonly LoggedRound<TRound>[]): void {
+    this._entries = entries;
+    if (this.isOpen) this._renderList();
   }
 
   private _renderList(): void {
@@ -116,7 +109,7 @@ export class RoundHistory<TRound extends Round> extends UIElement {
     head.setAttribute('aria-hidden', 'true');
     const rows = this._entries.map(({ round, at }) => createNode('li', { class: 'history-row' }, [
       createNode('span', { class: 'history-what' }, [
-        this._chip(round),
+        chip(round, this._name),
         createNode('span', {}, [createNode('b', { text: this._name(round) }), createNode('small', { text: time.format(at) })]),
       ]),
       createNode('span', { text: formatMoney(round.bet) }),

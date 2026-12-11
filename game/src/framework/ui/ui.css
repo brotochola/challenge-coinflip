@@ -294,7 +294,7 @@ html { font-size: clamp(16px, min(4.1vw, 1.9vh), 24px); }
 .result-amount:empty, .result-text:empty { display: none; }
 .result-text { margin-top: 0.25rem; color: #d3cee4; font-size: clamp(0.9375rem, 5cqh, max(1.0625rem, 2.8cqh)); }
 .confetti { position: absolute; top: -55%; left: -50%; width: 200%; height: 200%; pointer-events: none; }
-/* Under the alerts, over everything else. */
+/* Under the dialogs, over everything else. */
 .screen-canvas { position: fixed; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
 /* For screen readers only. */
 .only-spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -324,9 +324,10 @@ html { font-size: clamp(16px, min(4.1vw, 1.9vh), 24px); }
 /* A drop that is fixed at once is not worth a message. */
 .banner.is-shown { transition-delay: 0.5s; }
 
-.alert { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; padding: 1.5rem; background: #07060bcc; }
-.alert[hidden] { display: none; }
-.alert-box {
+/* Every dialog: Dialog.ts. */
+.dialog { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; padding: 1.5rem; background: #07060bcc; }
+.dialog[hidden] { display: none; }
+.dialog-box {
   display: grid;
   gap: 0.875rem;
   width: min(100%, 22.5rem);
@@ -336,22 +337,22 @@ html { font-size: clamp(16px, min(4.1vw, 1.9vh), 24px); }
   background: linear-gradient(170deg, #271c52, var(--panel) 55%);
   box-shadow: 0 18px 60px #5228ff59;
   text-align: center;
-  animation: alert-in 0.22s ease-out;
+  animation: dialog-in 0.22s ease-out;
 }
-.alert-box h2 { font-size: 1.5rem; font-weight: 800; }
-.alert-box p { color: #d3cee4; font-size: 1.0625rem; line-height: 1.35; }
-.alert-actions { display: grid; gap: 0.625rem; margin-top: 0.375rem; }
-.alert-actions button { height: 3.25rem; border-radius: 1.625rem; background: var(--raised); font-size: 1.1875rem; font-weight: 800; }
-.alert-actions button:first-child { background: linear-gradient(100deg, var(--violet), var(--magenta)); }
+.dialog-box h2 { font-size: 1.5rem; font-weight: 800; }
+.dialog-box p { color: #d3cee4; font-size: 1.0625rem; line-height: 1.35; }
+.dialog-actions { display: grid; gap: 0.625rem; margin-top: 0.375rem; }
+.dialog-actions button { height: 3.25rem; border-radius: 1.625rem; background: var(--raised); font-size: 1.1875rem; font-weight: 800; }
+.dialog-actions button:first-child { background: linear-gradient(100deg, var(--violet), var(--magenta)); }
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) {
-  .alert-actions { grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .dialog-actions { grid-auto-flow: column; grid-auto-columns: 1fr; }
 }
-/* The autoplay dialog: the alert's box, with two rows of choices. */
+/* The autoplay dialog: two rows of choices. */
 .auto-group { display: grid; gap: 0.5rem; text-align: left; }
 .auto-group .label { font-size: 0.875rem; }
 .auto-options { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.375rem; }
 .auto-options .bet-shortcut { padding: 0 0.25rem; font-size: 1rem; white-space: nowrap; }
-@keyframes alert-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
 
 /* For who asked for less motion. calm.ts decides when. */
 .is-calm *, .is-calm *::before, .is-calm *::after { animation: none !important; transition: none !important; }

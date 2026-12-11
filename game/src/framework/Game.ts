@@ -163,7 +163,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
       createNode('div', { class: 'play-row' }, [this._autoButton.root, this._playButton.root]),
     );
     find('#stage').append(this._hint.root, this._result.root, this._banner.root, this._toast.root);
-    document.body.append(this._payoutCoins.root, this._history.panel, this._autoDialog.root, this._alert.root);
+    document.body.append(this._payoutCoins.root, this._history.list.root, this._autoDialog.root, this._alert.root);
     this._refreshControls();
 
     const sceneReady = this._startScene();

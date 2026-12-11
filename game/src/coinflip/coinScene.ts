@@ -1,29 +1,24 @@
 import { Camera, Geometry, Mesh, Plane, Program, Renderer, Texture, Transform, Vec3 } from 'ogl';
 import { buildCoin, HALF_THICKNESS } from './coinMesh.ts';
 import { PITCH_TILT, PITCH_UP } from './coinMotion.ts';
-import type { Places, Pose } from './coinMotion.ts';
+import type { Pose } from './coinMotion.ts';
 import { coinFragment, coinVertex, pitchFragment, pitchVertex } from './coinShaders.ts';
+import { FIELD_OF_VIEW } from './coinView.ts';
+import type { CoinView, Framing } from './coinView.ts';
 import { paintStadium } from './stadiumLight.ts';
 
-const FIELD_OF_VIEW = 28;
 /**
  * Pixels drawn for each CSS pixel, on every screen. On a monitor it is more than it can show, and that
  * smooths the relief. Phones that have more do not need it: at that size nobody sees the difference.
  */
 const RESOLUTION = 2;
 
-/** How big the coin looks in each place, next to its size in front of the player. */
-const TOP_SCALE = 0.8;
-const PITCH_SCALE = 0.72;
+const CONTEXT = { alpha: true, antialias: true, premultipliedAlpha: true };
 
-type Area = { x: number; y: number; width: number; height: number };
-
-/**
- * The coin and the pitch that gets its shadow. It draws, and does not know why.
- *
- * One unit is the radius of the coin when it is close to the player.
- */
-export class CoinScene {
+/** The coin and the pitch that gets its shadow, with WebGL. It draws, and does not know why. */
+export class CoinScene implements CoinView {
+  readonly root: HTMLCanvasElement;
+  private readonly _reliefUrl: string;
   private readonly _coin = new Transform();
   private readonly _renderer: Renderer;
   private readonly _world = new Transform();
@@ -33,8 +28,16 @@ export class CoinScene {
   private readonly _coinHeight = { value: 0 };
   private _climb = 0;
 
-  constructor(canvas: HTMLCanvasElement) {
-    this._renderer = new Renderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, dpr: RESOLUTION });
+  /** OGL would go on with an older version of WebGL, and the shaders would fail one by one. */
+  static canDrawOn(canvas: HTMLCanvasElement): boolean {
+    return canvas.getContext('webgl2', CONTEXT) !== null;
+  }
+
+  /** `reliefUrl` is the picture with the relief of both faces. */
+  constructor(canvas: HTMLCanvasElement, reliefUrl: string) {
+    this.root = canvas;
+    this._reliefUrl = reliefUrl;
+    this._renderer = new Renderer({ canvas, ...CONTEXT, dpr: RESOLUTION });
     this._leaveSizeToCss();
     const { gl } = this._renderer;
     gl.clearColor(0, 0, 0, 0);
@@ -60,11 +63,10 @@ export class CoinScene {
     this._coin.setParent(this._world);
   }
 
-  /** `reliefUrl` is the picture with the relief of both faces. */
-  async load(reliefUrl: string): Promise<void> {
+  async load(): Promise<void> {
     const { gl } = this._renderer;
     const image = new Image();
-    image.src = reliefUrl;
+    image.src = this._reliefUrl;
     await image.decode();
     const { R8, RED } = gl as WebGL2RenderingContext;
     const relief = new Texture(gl, { image, format: RED, internalFormat: R8, minFilter: gl.LINEAR_MIPMAP_LINEAR, anisotropy: 8 });
@@ -83,32 +85,13 @@ export class CoinScene {
     mesh.setParent(this._coin);
   }
 
-  resize(width: number, height: number): void {
+  layout({ width, height, distance, climb }: Framing, pitch: Vec3): void {
     this._renderer.setSize(width, height);
     this._leaveSizeToCss();
-  }
-
-  /**
-   * Works out the places of the flip for a layout: the coin in the middle of `stage` with that
-   * `radius`, and the pitch `landing` pixels down. When the camera is at the top with the coin, the pitch has gone
-   * `climb` down. Everything in CSS pixels, relative to the canvas.
-   */
-  place(places: Places, stage: Area, radius: number, landing: number, climb: number): void {
-    const { width, height } = this._renderer;
-    const distance = height / 2 / Math.tan((FIELD_OF_VIEW * Math.PI) / 360) / radius;
     this._camera.perspective({ aspect: width / height });
     this._camera.position.z = distance;
-
-    /** The point that is seen at that height of the stage when the coin looks `scale` times its size. */
-    const centerX = stage.x + stage.width / 2;
-    const at = (y: number, scale: number): [number, number, number] =>
-      [(centerX - width / 2) / radius / scale, (height / 2 - y) / radius / scale, distance * (1 - 1 / scale)];
-    places.hero.set(...at(stage.y + stage.height / 2, 1));
-    places.top.set(...at(stage.y + stage.height * 0.3, TOP_SCALE));
-    places.pitch.set(...at(landing, PITCH_SCALE));
-    this._climb = climb / radius / PITCH_SCALE;
-    places.top.y += this._climb;
-    this._pitch.position.copy(places.pitch);
+    this._climb = climb;
+    this._pitch.position.copy(pitch);
   }
 
   /** OGL writes the size as a style every time it sets it, and that would win over the layout from then on. */
@@ -116,7 +99,6 @@ export class CoinScene {
     this._renderer.gl.canvas.removeAttribute('style');
   }
 
-  /** `camera` is how far up it is, from 0 to 1. */
   draw({ position, quaternion }: Pose, camera: number): void {
     this._camera.position.y = camera * this._climb;
     this._coin.position.copy(position);

@@ -1,3 +1,54 @@
+# Coin Toss
+
+A coin flip for phones, played against Draftea's mock game server. The server decides every result. The client bets, waits, and lands the coin on the side it was told, also when the connection fails in the middle.
+
+## Play
+
+It needs Node 24 and pnpm.
+
+```sh
+git clone https://github.com/brotochola/challenge-coinflip.git
+cd challenge-coinflip
+pnpm install
+pnpm play
+```
+
+`pnpm play` starts the server, builds the game and prints two addresses. Open **http://localhost:5173** on this computer, or the *Network* one on a phone in the same Wi-Fi. The first time, Windows may ask for permission.
+
+| | |
+|---|---|
+| `pnpm play --faults off` | A server that never fails |
+| `pnpm play --fixture fixtures/chaos.json` | One that fails all the time: half of the bets, and a dropped connection every 45 seconds or so |
+| `pnpm play --seed <text>` | Another series of results |
+| `pnpm dev` | Reloads when the code changes. Not for measuring: the code is not minified |
+| `pnpm test:game` | The tests of the client, against the real mock server |
+| `pnpm typecheck:game` | The types |
+
+**Things to try:** reload while the coin is in the air. Open the game in two tabs. Tap the coin to hurry it, or turn turbo on. Bet everything until there is nothing left.
+
+## Read
+
+| | |
+|---|---|
+| [DECISIONS.md](DECISIONS.md) | What I chose, against what, and why |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the code is divided, and what a second game would reuse |
+| [PERFORMANCE.md](PERFORMANCE.md) | What I measured and what changed because of it |
+| [KNOWN_GAPS.md](KNOWN_GAPS.md) | What is missing or rough |
+| [AI_LOG.md](AI_LOG.md) | How I worked with an AI tool |
+
+The client is in `game/`. The code of the server is as I received it.
+
+## What it uses
+
+- [OGL](https://github.com/oframe/ogl) (Unlicense), a thin layer over WebGL, to draw the coin. It is the only library the player downloads.
+- [Vite](https://vite.dev) to build, and [TypeScript](https://www.typescriptlang.org).
+- [Saira Semi Condensed](https://github.com/Omnibus-Type/Saira), the font, under the [Open Font License](game/src/framework/ui/fonts/OFL.txt).
+- The pictures were made with Gemini. The sounds are made by the code.
+
+---
+
+The rest of this file is the README of the mock server.
+
 # Draftea coin-flip mock game server
 
 ## What this is

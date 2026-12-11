@@ -1,0 +1,28 @@
+# Known gaps
+
+What I left out or left rough, and why. The time went first to the bet and its recovery, then to how the flip feels, and then to the documents.
+
+## Not checked
+
+- **Real phones.** Everything was measured on a PC, with emulated sizes and a slowed-down processor. Our code is light, but I do not know how a cheap graphics card handles the coin.
+- **iPhone and Safari.** The sound and the full-screen layout follow what Safari asks for, but nobody has seen them there.
+- **People.** Nobody who does not know how it works has played it.
+
+## Left out on purpose
+
+- **Real money.** There is no login, no currency and no limit. [Entry 13 of the decision log](DECISIONS.md) lists what is missing, and most of it belongs to the server.
+- **A second game.** The border between framework and game is protected by a test, but only a second game will show whether it is in the right place.
+- **A history of flips, automatic bets and statistics.** None of them says anything new about the client.
+- **Other languages.** Every text is in one file for each game, so translating is possible. Formats for money are fixed.
+- **Hosting.** The server keeps its sessions in memory and is made for one machine, so the game runs locally.
+
+## Rough edges
+
+- **Without WebGL 2 the coin is simpler.** It is made of CSS, and its relief is only a picture. I have seen it by turning WebGL off in Chrome, not on a device that really has none.
+- **The coin never stops moving,** because that is when the metal looks best. On a phone it means 60 frames per second all the time the game is open, and that uses battery. Slowing down after a minute without a tap would fix it.
+- **The server can break the 3 seconds.** It delays some replies by 2 s on purpose. If that happens to the first message or the first quote, the loading screen stays until it arrives.
+- **If the script itself does not arrive,** the loading bar stops at two thirds and nobody explains why.
+- **On a very small phone (320×568)** the hint "Pick a side and tap Flip" covers the edge of the coin until the first flip.
+- **With an empty balance** the button gives play money by starting a new session. It only makes sense with this server.
+- **The controls have no tests.** The connection, the round and the movement of the coin do.
+- **The sounds are made by code.** They are light, but recorded ones would sound better.

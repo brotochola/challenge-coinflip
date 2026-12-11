@@ -3,6 +3,8 @@ import { isCalm } from '../framework/calm.ts';
 import { createNode, UIElement } from '../framework/ui/UIElement.ts';
 import type { Side } from './CoinRound.ts';
 import { CoinScene } from './coinScene.ts';
+import { frame } from './coinView.ts';
+import type { CoinView } from './coinView.ts';
 import { catchInTheAir, fall, follow, lift, rise, RISE_MS, spunAngle, sway } from './coinMotion.ts';
 import type { Move, Places, Pose } from './coinMotion.ts';
 
@@ -30,11 +32,11 @@ type CoinEvents = {
  * side: it falls on the pitch, bounces, and comes up to the player to show it.
  */
 export class Coin extends UIElement<CoinEvents> {
-  private readonly _canvas = createNode('canvas', { class: 'coin-canvas' });
+  private readonly _canvas = createNode('canvas', { class: 'coin-view' });
   private readonly _reliefUrl: string;
   private readonly _places: Places = { hero: new Vec3(), top: new Vec3(), pitch: new Vec3() };
   private readonly _pose: Pose = { position: new Vec3(), quaternion: new Quat() };
-  private _scene = new CoinScene(this._canvas);
+  private _view!: CoinView;
   private _side: Side = 'heads';
   private _move: Move = sway(this._side, this._places);
   private _moveStart = performance.now();
@@ -50,11 +52,15 @@ export class Coin extends UIElement<CoinEvents> {
   constructor(reliefUrl: string) {
     super(createNode('div', { class: 'coin' }));
     this._reliefUrl = reliefUrl;
-    this.root.append(createNode('div', { class: 'coin-glow' }), createNode('div', { class: 'coin-rays' }), this._canvas);
+    this.root.append(createNode('div', { class: 'coin-glow' }), createNode('div', { class: 'coin-rays' }));
   }
 
-  load(): Promise<void> {
-    return this._scene.load(this._reliefUrl);
+  /** Fails if a picture does not arrive. */
+  async load(): Promise<void> {
+    const view = await this._createView();
+    await view.load();
+    this._view = view;
+    this.root.append(view.root);
   }
 
   /** Starts drawing. It has to be in the page already, because it takes its size from there. */
@@ -68,17 +74,16 @@ export class Coin extends UIElement<CoinEvents> {
     // made again when it gives it back, but the coin carries on from the pose it has.
     this._canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
     this._canvas.addEventListener('webglcontextrestored', () => {
-      this._scene = new CoinScene(this._canvas);
       void this.load().then(layout);
     });
 
-    const frame = (now: number) => {
+    const draw = (now: number) => {
       this._advance(now);
       this._moveCamera(now);
-      this._scene.draw(this._pose, this._camera);
-      requestAnimationFrame(frame);
+      this._view.draw(this._pose, this._camera);
+      requestAnimationFrame(draw);
     };
-    requestAnimationFrame(frame);
+    requestAnimationFrame(draw);
   }
 
   /** Lights up for a moment after a win, or loses its light after a loss until the next flip. */
@@ -124,11 +129,18 @@ export class Coin extends UIElement<CoinEvents> {
    * because coming down on a side would look like one.
    */
   async cancelSpin(): Promise<void> {
-    const fade = this._canvas.animate({ opacity: [1, 0] }, { duration: FADE_MS, fill: 'forwards' });
+    const fade = this._view.root.animate({ opacity: [1, 0] }, { duration: FADE_MS, fill: 'forwards' });
     await fade.finished;
     this._begin(sway(this._side, this._places));
-    await this._canvas.animate({ opacity: [0, 1] }, { duration: FADE_MS }).finished;
+    await this._view.root.animate({ opacity: [0, 1] }, { duration: FADE_MS }).finished;
     fade.cancel();
+  }
+
+  /** Very few devices need the coin made of CSS, so only they download it. */
+  private async _createView(): Promise<CoinView> {
+    if (CoinScene.canDrawOn(this._canvas)) return new CoinScene(this._canvas, this._reliefUrl);
+    const { CssCoin } = await import('./CssCoin.ts');
+    return new CssCoin();
   }
 
   private _begin(move: Move): void {
@@ -164,16 +176,15 @@ export class Coin extends UIElement<CoinEvents> {
     this.emit('camera', camera * this._climb);
   }
 
-  /** CSS decides where the canvas is and how big the coin looks. The scene follows. */
+  /** CSS decides where the view is and how big the coin looks. The drawing follows. */
   private _layout(): void {
-    const canvas = this._canvas.getBoundingClientRect();
+    const view = this._view.root.getBoundingClientRect();
     const { x, y, width, height, bottom } = this.root.parentElement!.getBoundingClientRect();
-    this._scene.resize(canvas.width, canvas.height);
-    const stage = { x: x - canvas.x, y: y - canvas.y, width, height };
+    const stage = { x: x - view.x, y: y - view.y, width, height };
     this._climb = isCalm ? 0 : window.innerHeight * CLIMB;
     const radius = this.root.offsetWidth / 2;
     // In the centre circle of the picture, and never over the controls, not even when it bounces.
-    const landing = Math.min(window.innerHeight * CENTER_CIRCLE, bottom - radius * 0.5) - canvas.y;
-    this._scene.place(this._places, stage, radius, landing, this._climb);
+    const landing = Math.min(window.innerHeight * CENTER_CIRCLE, bottom - radius * 0.5) - view.y;
+    this._view.layout(frame(this._places, view, stage, radius, landing, this._climb), this._places.pitch);
   }
 }

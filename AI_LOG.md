@@ -64,3 +64,43 @@ Each entry says what I asked, what came back, and whether I kept it, changed it 
 - **Asked:** for the coin to be pure CSS and look good.
 - **Got:** a first version that skipped the whole flip when the system asks for reduced motion. The tool noticed when it filmed the result, because the coin did not move: my own PC reports that setting, as Windows does whenever its window effects are turned off.
 - **Changed:** the flip always plays, since it is how the player gets the result. The celebration is reduced only on touch screens, where people choose that setting on purpose.
+
+## 10. A coin in real 3D
+
+- **Asked:** I had made a 3D coin with another tool and liked it. I asked whether we could have light and shadow, with the coin falling on the pitch and then coming up to the player, and to talk about it before writing any code. Then I asked to see it in three.js, and to measure how long it took to load.
+- **Got:** the coin in three.js, with metal, reflections and a shadow, and a measurement: 2.6 s to the first flip, against 1.2 s for the CSS one.
+- **Kept** the coin, and not the library. I had seen OGL, which is much smaller, and asked for the same coin with it. It took 1.6 s.
+- **Rejected** the first OGL version: the coin looked pixelated, as if the renderer were worse. The cause was not the library. The reflections were read without smoothing, and the compression of the relief left faint squares. With both fixed, it looks like the three.js one.
+- **What changed since entry 2:** there I rejected a shader for the coin, and now there are three. That one would have drawn the same outline as two flat pictures. These give something the pictures cannot: light that moves over the relief.
+
+## 11. Measuring the wrong thing
+
+- **Got:** links to try both 3D versions.
+- **Corrected:** I opened them with a DevTools profile with the exact numbers of the brief, and each one took about 10 s. The tool had given me the development server, which sends hundreds of files that are not minified. I asked for the built version and for the measurement to be done by the tool, always in the same way.
+- **Kept** from that: a script that loads the built game three times with an empty cache, and one rule, which is to look only at built versions.
+
+## 12. The camera
+
+- **Asked:** for the background to go down when the coin goes up.
+- **Got:** a background that moved 8% of the screen on a timer. The tool showed captures where it worked.
+- **Rejected:** I flipped the coin and saw nothing. It was too little, and it did not feel like a camera that follows the coin.
+- **Got** then: a camera that goes after the coin, with the stadium left below and a night sky on top.
+- **Changed** twice more: the coin landed too low on a wide screen, and I wanted the camera to look down a bit at the end, with the coin never over the buttons. The tool told me that the coin never touched them, and later corrected itself: on one small phone it did, by 5 pixels. Both came from measures it had guessed. With the real ones, read from 16 screens, the coin does not touch the buttons on any.
+
+## 13. The reduced motion setting, again
+
+- **Got** in entry 9, and kept: the calm version only on touch screens.
+- **Corrected:** that rule was wrong too. The phone mode of DevTools counts as a touch screen, so a PC with the Windows effects turned off got the calm version in it, with no confetti and a still camera. Now the setting counts everywhere except on Windows.
+
+## 14. The sounds
+
+- **Asked:** where the sounds came from.
+- **Got:** nowhere: the code makes them with tones and noise, so there is nothing to download and no license to mention. The tool said that it cannot hear them, and that it had only checked that they start with the first tap and are not too loud.
+- **Kept** for now. Recorded sounds would be better and would add to the load.
+
+## 15. A device with no WebGL
+
+- **Asked:** nothing. While it was testing what could go wrong, the tool found that without WebGL the game stayed on the loading screen forever.
+- **Got:** an alert that says that the game could not be loaded.
+- **Changed:** we already had a coin made of CSS, from before the 3D one. I asked for it to take its place there, so that those players can play too.
+- **Kept:** the same movement for both coins, and the CSS one in a file that is downloaded only when it is needed.

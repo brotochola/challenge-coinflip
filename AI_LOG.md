@@ -131,8 +131,10 @@ Each entry says what I asked, what came back, and whether I kept it, changed it 
 - **Asked:** whether we had automatic bets, as many slots do. Another session had left them out on purpose that same day. The tool told me why, the plan it would follow, and what in the documents would have to change.
 - **Kept:** Auto next to Flip, and every stop in [decision 15](DECISIONS.md). Checked in a muted Chrome at three sizes: 10 flips that end with a message, and a run with no end stopped by hand while the coin was in the air.
 
-## 18. One dialog for every dialog
+## 18. Reusable pieces of the screen
 
 - **Got:** three dialogs from the tool, the alert, autoplay and the list of flips, each building its own dark backdrop, box, title and buttons, and closing in its own way.
 - **Corrected:** I asked for reusable components in the framework, which the others extend. Now there is one `Dialog`: the three extend it, and a dialog of a second game would too.
 - **Kept:** after a check in a muted Chrome that the list closes with Escape and gives the focus back to the strip, that autoplay closes with a tap outside, and that an alert (the same player opened in a second tab) closes only with its button.
+- **Asked next:** the same for every element of the screen, so that ten games can be made easily. "Choose one of a few" was written three times (the usual bets, the rows of autoplay, heads or tails), and "a number with its name" three more. Now they are `Choices`, `Pick`, `Stepper` and `Stat`, and the coin game has no control class of its own: heads or tails is a `Pick` with two pictures.
+- **Kept:** captures before and after, at the same size, that look the same, and the autoplay check run again.

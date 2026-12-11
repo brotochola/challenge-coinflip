@@ -11,14 +11,14 @@ flowchart TB
     net["net/<br/>ServerConnection: socket, request ids, ping, reconnection<br/>protocol: checks every message"]
     round["round/<br/>RoundFlow: one bet, from the tap to the settled balance<br/>QuoteKeeper: a valid quote for the bet on screen<br/>AutoPlay: whether the next automatic bet may go"]
     game["Game<br/>puts the parts together and tells the player what is going on"]
-    ui["ui/ and audio/<br/>balance, bet, quote, loading, sound<br/>Dialog, which the alerts, autoplay and the history list extend"]
+    ui["ui/ and audio/<br/>the pieces of the screen: Choices, Pick, Stepper, Stat, Dialog, Message<br/>and the balance, bet, quote, history, effects, loading and sound built from them"]
   end
 
   subgraph coinflip["coinflip/ · only this game"]
     direction TB
     coingame["CoinFlipGame extends Game"]
     coin["Coin<br/>coinMotion (sums) → coinScene (WebGL)<br/>or CssCoin (no WebGL 2)"]
-    side["SidePicker, texts, sounds, art"]
+    side["its Pick of heads or tails, texts, sounds, art"]
   end
 
   server <-- "WebSocket" --> net
@@ -70,11 +70,25 @@ The coin goes up in `requesting` and stays there. `recovering` means "there was 
 | For dice, for example | In the coin game |
 |---|---|
 | The fields of its round, and the check for them | `CoinRound.ts`, 18 lines |
-| Its own control and its texts | `SidePicker.ts`, `texts.ts` |
+| What the player bets on, as a `Pick` of the framework, and its texts | 8 lines in `CoinFlipGame.ts`, `texts.ts` |
 | Its scene, drawn with whatever it wants | `Coin.ts` and the files that move it and draw it |
-| A class that extends `Game`: `createControls`, `createScene`, `currentChoice`, `launch`, `hurry`, `present`, `celebrate`, `cancelLaunch` and two small ones | `CoinFlipGame.ts`, 88 lines |
+| A class that extends `Game`: `createControls`, `createScene`, `currentChoice`, `launch`, `hurry`, `present`, `celebrate`, `cancelLaunch` and two small ones | `CoinFlipGame.ts`, 142 lines |
 
-It gets the rest for free: connection, quotes, retries, recovery, balance, bet selector, history, alerts, turbo, sound and loading screen.
+It gets the rest for free: connection, quotes, retries, recovery, balance, bet selector, history, autoplay, alerts, turbo, sound and loading screen.
+
+## The pieces of the screen
+
+Every control is a class in `framework/ui/`, and its look is in `ui.css` under the same name, so ten games look and behave alike without copying anything. A game's own style sheet only has its scene.
+
+| Piece | What it is | In the coin game |
+|---|---|---|
+| `Button`, `ToggleButton` | a button with a label; a round switch with an icon | Flip and Auto; turbo and sound |
+| `Choices` | one of a few values, as a row of pills | the usual bets, the rows of autoplay |
+| `Pick`, which extends `Choices` | what the player bets on: big, with a picture, and it shows how it did | heads or tails |
+| `Stepper` | a number with − and + | the bet |
+| `Stat` | a number with its name | the quote; the balance extends it |
+| `Dialog` | a box over the game | the alerts, autoplay and the list of flips extend it |
+| `Message` | one line over the stage | the banner, the toasts and the hint |
 
 A game that does not go "bet, wait, result", such as crash, can skip `Game` and use the connection and the quotes on their own.
 

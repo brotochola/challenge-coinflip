@@ -260,7 +260,7 @@ A reload turns it off. A short message says why it stopped, unless an alert alre
 
 ### 16. One base class for what games share, and borders that a test protects
 
-**Decided:** `Game` has the bet from start to end: connecting, quotes, the round, recovery, alerts, balance, turbo and sound. The coin game extends it and writes what is its own: the side picker, the scene, the texts and how a round is presented. The parts of the screen are shared the same way: every dialog (the alerts, autoplay, the list of flips) extends one `Dialog`, so a second game gets them, and any dialog of its own, with the same look and the same way to open, close and give the focus back.
+**Decided:** `Game` has the bet from start to end: connecting, quotes, the round, recovery, alerts, balance, turbo and sound. The coin game extends it and writes what is its own: the scene, the texts, how a round is presented, and which `Pick` the player bets with. The parts of the screen are shared the same way: buttons, choices, the bet, the numbers and every dialog are classes of the framework that a game uses or extends, so a second game gets them with the same look and the same behaviour, and a dialog of its own extends the same `Dialog`.
 
 **A second game, such as dice, would change** `coinflip/` for its own folder: the fields of its round and their check, its control, its scene and its texts. It would not touch the connection, the quotes, the recovery or the bet selector. The [architecture page](ARCHITECTURE.md) has the list of what it has to write.
 

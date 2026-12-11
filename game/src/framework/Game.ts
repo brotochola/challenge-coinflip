@@ -1,4 +1,5 @@
 import { BrowserSessionStore } from './net/SessionStore.ts';
+import { openSocket } from './earlySocket.ts';
 import { ServerConnection } from './net/ServerConnection.ts';
 import type { ConnectionStatus } from './net/ServerConnection.ts';
 import type { Round, RoundGuard } from './net/protocol.ts';
@@ -79,6 +80,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
       clientVersion,
       session: new BrowserSessionStore(id, new URLSearchParams(location.search).get('userId')),
       isRound,
+      openSocket,
     });
     this._quotes = new QuoteKeeper(this._connection, bet.initial);
     this._flow = new RoundFlow(this._connection, this._quotes);

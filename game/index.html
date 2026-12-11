@@ -5,6 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0f0f0f" />
     <title>Coin Toss</title>
+    <!--
+      Opens the connection now. The code that uses it takes a second to arrive on a slow phone, and the
+      first flip needs four trips to the server after it. The keys are the ones of SessionStore.ts, and
+      earlySocket.ts picks the socket up. If anything here fails, the game opens its own.
+    -->
+    <script>
+      try {
+        const player = new URLSearchParams(location.search).get('userId') ?? (localStorage.userId ??= 'guest-' + Math.random().toString(16).slice(2, 10));
+        const session = localStorage['session:coinflip:' + player];
+        const query = new URLSearchParams({ userId: player, ...(session && { sessionId: session }) });
+        const url = location.origin.replace('http', 'ws') + '/games/coinflip?' + query;
+        window.earlySocket = { url, socket: new WebSocket(url) };
+      } catch {}
+    </script>
     <link rel="icon" href="/src/coinflip/art/coin-heads.webp" />
     <link rel="stylesheet" href="/src/framework/ui/ui.css" />
     <link rel="stylesheet" href="/src/coinflip/coinflip.css" />

@@ -110,3 +110,12 @@ Each entry says what I asked, what came back, and whether I kept it, changed it 
 - **Got:** an alert that says that the game could not be loaded.
 - **Changed:** we already had a coin made of CSS, from before the 3D one. I asked for it to take its place there, so that those players can play too.
 - **Kept:** the same movement for both coins, and the CSS one in a file that is downloaded only when it is needed.
+
+## 16. A last round on the load and the network
+
+- **Asked:** a plan with measurements, run on this PC with the network of the brief, and the improvements it suggested.
+- **Got:** a dead connection in the middle of a bet found in 4.5 s instead of 8, the first quote sent right behind the hello (2.27 → 2.09 s to the first flip), Escape to hurry the flip, `pnpm measure`, and a check in Firefox.
+- **Corrected:**
+  - The tool reported that putting the styles inside the HTML brought the first paint from 0.72 s to 0.41 s. That came from a light test build of Chrome. Measured again in the full Chrome it changed nothing, so it was taken out and written down as tried.
+  - Its first comparison had two loads of 3.3 s. They were not a bug: its script had started the server with the faults on, and a quote was held 2 s on purpose.
+- **Kept:** each change measured against the version before it, taking turns, and left out when it did not clearly win.

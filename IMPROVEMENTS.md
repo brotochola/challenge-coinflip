@@ -10,14 +10,15 @@ What was improved after the first complete version, and what is still open. The 
 | A socket that dies in the middle of a bet | Found after 8 s: 4 s waiting for the bet, 4 s more for the question about the open round | Found 4.5 s after the bet: with a request waiting, 1.5 s of silence sends a ping, and 3 s more with nothing arriving opens a new socket. At rest nothing changed. Two tests: one for the 4.5 s, one where every reply is held 2 s and the socket stays |
 | Decision 7 said that repeating a bet with no answer "can charge twice" | Wrong for this server | Corrected: while a round is open, a new bet gets `ROUND_OPEN` |
 | The load numbers came only from Chrome, which does not slow down a WebSocket | 1.5 s written down | Measured on a real Moto G84 as well: 1.96 s |
+| Escape and the keyboard | Only a tap on the stage hurried the flip | Escape does it too. Space and Enter stay with the focused button |
+| A tool to measure the load | Scripts kept outside the repo | `pnpm measure`: the network of the brief on the files and on the socket, and two builds taking turns |
+| What the server does and the brief does not say | A list in the AI log | A table in ARCHITECTURE.md, each behaviour with what the client does about it |
 | Checked in Firefox 160, headless, on this PC | Only Chrome | Portrait, landscape and desktop: WebGL 2 works, three flips each, no errors or warnings in the console |
 
 ## Open
 
 1. **A public link, or a video on a real phone.** The brief asks for one. The mock server keeps the sessions in memory, so it has to run as a single instance, next to the built game, behind one address that forwards `/games` to it.
-2. **Escape hurries the flip,** as a tap on the stage does. One line in `framework/Game.ts`.
-3. **A short table of what the server does and the brief does not say,** moved from the AI log to ARCHITECTURE.md: `INSUFFICIENT_BALANCE`, `resumed`, the close codes, that at most 50 replies are sent again after a reconnection and never the pushes, and when the money is taken and paid.
-4. **The time spent,** in the README.
+2. **The time spent,** in the README.
 
 ## Left out
 

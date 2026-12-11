@@ -39,6 +39,22 @@ In the other direction, the screen only says what the player did. `Game` sends t
 
 The balance, the multiplier and the payout are always the last number the server sent. The browser stores the player's id, the session id, and the turbo and sound switches.
 
+### What the server does that the brief does not say
+
+Each one was checked against the code of the server or with a script, and the recovery is built on them.
+
+| The server | What the client does about it |
+|---|---|
+| Takes the bet on `place_round` and pays on `ack_round` | The balance shown is always the last one the server sent. The round is acknowledged only after the player saw it |
+| Answers `ROUND_OPEN` to a bet while a round is open | A repeated bet cannot charge twice. After `ROUND_OPEN`, the client asks for the open round |
+| Answers `INSUFFICIENT_BALANCE` to a bet above the balance | Says so, with its own message |
+| Invalidates a quote when the same bet is quoted again, and when it is used | A bet sent during a renewal waits for the new quote |
+| Answers `INTERNAL` to a round acknowledged twice, the same code as a real failure | Acknowledges each round once |
+| Puts `resumed` in `welcome` | Tells the player when the session expired and a new one started |
+| Sends again, after a reconnection, the last 50 replies that never left it, and never the pushes | A reply that left and was lost is not coming back: only `welcome.openRound` can be trusted |
+| Closes with 4001 (no player), 4002 (no hello first), 4004 (unknown game), 4009 (the game was opened somewhere else) and 1011 (a simulated drop) | Reconnects after 1011 and any other close. Stops after 4001 and 4004, and asks before taking the game back after 4009 |
+| Gives the session to a second connection with the same player, without its session id | The first tab stops and offers "Play here" |
+
 ## The life of a bet
 
 ```

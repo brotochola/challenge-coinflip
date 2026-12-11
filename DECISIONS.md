@@ -161,16 +161,18 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 
 ### 12. What loads before the first flip
 
-**Decided:** the page waits for what the first flip needs and for nothing else: the script, the relief of the coin, the connection and the first quote. On a real Moto G84, on the network of the brief, it takes 1.96 s, and the whole first load is 193 KB in 8 files.
+**Decided:** the page waits for what the first flip needs and for nothing else: the script, the relief of the coin, the connection and the first quote. On a real Moto G84, on the network of the brief, it takes 1.96 s, and the whole first load is 193 KB in 9 files.
 
 **How:**
 
 - The loading screen is in the HTML, over the stadium, so it shows up before any script.
-- The styles of the first screen are inside the HTML, put there when the game is built (`game/vite.config.ts`), so the loading screen does not wait for one more file. In Chrome on the network of the brief, the first paint went from 0.72 s to 0.41 s.
 - The relief and the fonts are asked for in the HTML. Before, the browser found out about them when the script and the styles had arrived. It saved 0.15 s.
 - The connection opens from the HTML, before the script arrives. On the Moto G84 that took the first flip from 2.35 s to 1.96 s.
+- The first quote goes right behind the hello, without waiting for the welcome: the server answers in order. One trip less: 2.27 s to 2.09 s with `pnpm measure` on the PC, where the socket gets the 150 ms too.
 - Only one of the two stadiums is downloaded, portrait or landscape.
 - Nothing is downloaded for the reflections, the confetti, the rays and the night sky, because code makes them.
+
+**Tried and left out:** putting the styles inside the HTML. In a light test build of Chrome the loading screen came 0.3 s sooner, but the full Chrome showed nothing sooner: its first paint is at about 1.2 s with or without them, so it waits for something else.
 
 **The sounds are the second step:** 498 KB of recordings, more than twice the first load, asked for when the bar is full. The first flip does not need them, and a page cannot make a sound before the player's first tap anyway.
 

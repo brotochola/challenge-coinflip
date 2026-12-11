@@ -11,7 +11,7 @@ flowchart TB
     net["net/<br/>ServerConnection: socket, request ids, ping, reconnection<br/>protocol: checks every message"]
     round["round/<br/>RoundFlow: one bet, from the tap to the settled balance<br/>QuoteKeeper: a valid quote for the bet on screen<br/>AutoPlay: whether the next automatic bet may go"]
     game["Game<br/>puts the parts together and tells the player what is going on"]
-    ui["ui/ and audio/<br/>balance, bet, quote, history, autoplay, alerts, loading, sound"]
+    ui["ui/ and audio/<br/>balance, bet, quote, loading, sound<br/>Dialog, which the alerts, autoplay and the history list extend"]
   end
 
   subgraph coinflip["coinflip/ · only this game"]

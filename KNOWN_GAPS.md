@@ -25,4 +25,3 @@ What I left out or left rough, and why. The time went first to the bet and its r
 - **On a very small phone (320×568)** the hint "Pick a side and tap Flip" covers the edge of the coin until the first flip.
 - **With an empty balance** the button gives play money by starting a new session. It only makes sense with this server.
 - **The controls have no tests.** The connection, the round and the movement of the coin do.
-- **The sounds are made by code.** They are light, but recorded ones would sound better.

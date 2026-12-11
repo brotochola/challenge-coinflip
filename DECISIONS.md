@@ -139,7 +139,7 @@ A normal flip takes a bit over 3 s from the tap to the result, when the server a
 | Two bounces, a wobble and a moment on the grass | 1 s |
 | Up to the player, to show the side | 0.62 s |
 
-I tuned it by looking at it, with slow-motion captures of each change. The celebration follows the size of the moment: a win has light, confetti, a chime and a payout that counts for 0.9 s. A loss is two soft notes and one line, because it happens half of the time and it should not punish.
+I tuned it by looking at it, with slow-motion captures of each change. The celebration follows the size of the moment: a win has light, confetti, a goal shouted by the stands and a payout that counts for 0.9 s. A loss is the groan of a near miss and one line, because it happens half of the time and it should not punish.
 
 **Tried and rejected:**
 
@@ -168,13 +168,37 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 - The relief and the fonts are asked for in the HTML. Before, the browser found out about them when the script and the styles had arrived. It saved 0.15 s.
 - The connection opens from the HTML, before the script arrives. On the Moto G84 that took the first flip from 2.35 s to 1.96 s.
 - Only one of the two stadiums is downloaded, portrait or landscape.
-- Nothing is downloaded for the sounds, the reflections, the confetti, the rays and the night sky, because code makes them.
+- Nothing is downloaded for the reflections, the confetti, the rays and the night sky, because code makes them.
 
-**Why not load in two steps:** at this size there is nothing left to postpone. A game with more art would need it, and the bar is ready for it.
+**The sounds are the second step:** 563 KB of recordings, three times the first load, asked for when the bar is full. The first flip does not need them, and a page cannot make a sound before the player's first tap anyway.
+
+### 13. It sounds like a football ground, and the sounds are recordings
+
+**Decided:** the crowd is always there, quiet. While the coin is in the air it holds its breath. A win is a goal: the stands shout it and the coins of the payout count. A loss is the "uhhh" of a near miss. After three wins in a row the stands start to sing, over the crowd and not instead of it, and they stop when the streak ends. The buttons, the switches and the coins come from slot games I made some years ago, and the referee's whistle comes with every alert.
+
+**Why recordings:** the first version made its sounds with code, out of tones and noise. I did not like them, and I was not sure they would sound the same on every phone and every browser. It is also work the phone does not need to do: with a recording, it only has to read it.
+
+**How:**
+
+- The Web Audio API plays them: it can play several at once, with no delay, and change the volume of each one. The `<audio>` tag does that badly on phones.
+- Each file is decoded once, after the game can be played. Playing it is one node, never work in the frame of a win or a bounce.
+- The result comes in at once, and the held breath fades out under it, so there is never a silence between them.
+- The goal and the "uhhh" have three recordings each, never the same one twice in a row, with a small change of pitch. The "uhhh" happens half of the time and must not get tiring.
+- AAC in .m4a, in mono, because every phone and every browser decodes it.
+
+**How I chose them:** from Freesound, with licenses that let a game use them (they are in the README). The tool cannot hear, so it cut forty candidates where their loudness said the roar or the groan was, and made a page to listen to them, with a button that played a whole flip. I chose by ear, and found the two clearest "uhhh"s myself.
+
+**Tried and rejected:**
+
+- **Sounds made with code.** Light, but they did not sound like a game.
+- **A "uhhh" from a crowd in a studio.** It has to sound like a ground.
+- **The crowd going down under the goal, and the chant instead of the crowd.** There was a hole before the shout, and the stadium sounded empty.
+
+**Would revisit:** the chant, 20 s and 125 KB, could be shorter. And a chant that rewards a streak can push a player to keep going: with real money I would look at it with whoever cares for responsible gaming.
 
 ## Trust
 
-### 13. What is missing before real money
+### 14. What is missing before real money
 
 **On the server, which is where most of it is:**
 
@@ -201,7 +225,7 @@ Nothing in the client stops them. Nothing in the client needs to.
 
 ## Architecture
 
-### 14. One base class for what games share, and borders that a test protects
+### 15. One base class for what games share, and borders that a test protects
 
 **Decided:** `Game` has the bet from start to end: connecting, quotes, the round, recovery, alerts, balance, turbo and sound. The coin game extends it and writes what is its own: the side picker, the scene, the texts and how a round is presented.
 
@@ -215,7 +239,7 @@ Nothing in the client stops them. Nothing in the client needs to.
 
 ## Working method
 
-### 15. What I tested, what I did not, and what I am least sure about
+### 16. What I tested, what I did not, and what I am least sure about
 
 **Tested:** the recovery code, against the real mock server and not an imitation, because the surprises were in the server. The longest test plays 300 bets with every fault turned up, 3% of the messages lost and random reloads. At the end the balance has to match, and every round has to be shown once. I also broke the code on purpose in twelve ways to check that a test fails for each one. The coin has its own tests, because "it lands on the right side" can be checked with sums.
 

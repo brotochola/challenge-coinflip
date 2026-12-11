@@ -43,7 +43,11 @@ The client is in `game/`. The code of the server is as I received it.
 - [OGL](https://github.com/oframe/ogl) (Unlicense), a thin layer over WebGL, to draw the coin. It is the only library the player downloads.
 - [Vite](https://vite.dev) to build, and [TypeScript](https://www.typescriptlang.org).
 - [Saira Semi Condensed](https://github.com/Omnibus-Type/Saira), the font, under the [Open Font License](game/src/framework/ui/fonts/OFL.txt).
-- The pictures were made with Gemini. The sounds are made by the code.
+- The pictures were made with Gemini.
+- The sounds are recordings, cut, levelled and turned into mono AAC for the game:
+  - From [Freesound](https://freesound.org), under [CC0](https://creativecommons.org/publicdomain/zero/1.0/) (no credit needed, given anyway): the crowd, the held breath, a goal and a near miss at the Millerntor stadium by [Philipp Feit, Sound Of Sankt Pauli](https://freesound.org/people/itmightgetloud/); goals by [D.jones](https://freesound.org/people/D.jones/sounds/528799/) and [felix.blume](https://freesound.org/people/felix.blume/sounds/241630/); a near miss by [Sandermotions](https://freesound.org/people/Sandermotions/sounds/494362/); the chant by [Morti_morti_](https://freesound.org/people/Morti_morti_/sounds/881550/); the coin by [el_boss](https://freesound.org/people/el_boss/sounds/677853/) and [johnnydekk](https://freesound.org/people/johnnydekk/sounds/411958/); the whistle by [Rosa-Orenes256](https://freesound.org/people/Rosa-Orenes256/sounds/538422/).
+  - A near miss from "[Football stadium fans sing after a near miss](https://freesound.org/people/avakas/sounds/263679/)" by avakas, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cut to its first seconds.
+  - The buttons, the switches, the window of an alert and the coins of a payout come from slot games I made some years ago.
 
 ---
 

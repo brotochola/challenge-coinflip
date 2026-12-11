@@ -95,8 +95,13 @@ Each entry says what I asked, what came back, and whether I kept it, changed it 
 ## 14. The sounds
 
 - **Asked:** where the sounds came from.
-- **Got:** nowhere: the code makes them with tones and noise, so there is nothing to download and no license to mention. The tool said that it cannot hear them, and that it had only checked that they start with the first tap and are not too loud.
-- **Kept** for now. Recorded sounds would be better and would add to the load.
+- **Got:** nowhere: the code made them with tones and noise, so there was nothing to download and no license to mention. The tool said that it cannot hear them, and that it had only checked that they start with the first tap and are not too loud.
+- **Kept** for a day, then **rejected.** I did not like them, and I was not sure they would sound the same on every phone. I asked for real recordings played with the Web Audio API, and for a football ground: a goal when you win, the "uhhh" of a near miss when you lose, a crowd always behind, and a chant with no words you can understand after a few wins.
+- **Got:** forty candidates from Freesound, CC0 only, each cut where its loudness said the roar or the groan was and encoded as the game would play it, on a page with the tool's own picks ticked and a button that played a whole flip. Then the player in the framework and the layers in the game.
+- **Corrected:**
+  - Its "uhhh"s were a crowd in a studio. I asked for a real ground; it found three more, and I found the two clearest myself (one of them CC BY, so it is credited in the README).
+  - The chant has to go over the crowd, not instead of it, and the step from the crowd to a goal cannot have a silence. The tool found why there was one: its simulation turned the crowd down under the goal, and the goal started from the quiet before the shout.
+- **Kept:** after a check in a muted Chrome that every throw plays its sounds in order and that nothing is downloaded before the game can be played.
 
 ## 15. A device with no WebGL
 

@@ -30,7 +30,9 @@ The PC gave 1.5 s before, with Chrome slowing down the network. Chrome slows dow
 | The two small coins on the buttons | 12 |
 | HTML and CSS | 5 |
 
-Sounds, reflections, confetti, the rays and the night sky weigh nothing, because code makes them.
+Reflections, confetti, the rays and the night sky weigh nothing, because code makes them.
+
+**The sounds come after: 563 KB in 18 files**, recordings in mono AAC (the click is so small that it goes inside the script). They are asked for when the loading bar is full, so they are not part of the first load and never delay the first flip; nothing can sound before the player's first tap anyway. Decoded, they take about 10 MB of memory: 79 s of sound at 32 kHz. Not measured yet on the phone: a win with the recorded sounds, and that memory.
 
 ## On the phone
 
@@ -80,7 +82,7 @@ There are 16.7 ms for each frame. In each flip, between one and three frames arr
 | A first try of both 3D versions took about 10 s. | It was the development server, with hundreds of files. Since then, only the built game is measured. |
 | On the phone, the first flip was possible at 2.35 s, and after the script arrived most of the time was trips to the server. | The HTML opens the socket as soon as it is read, and the code takes it when it arrives (`earlySocket.ts`). 2.35 → 1.96 s. |
 | On a win, the phone spent about 50 ms making sixty confetti elements with an animation each, and then the graphics card had sixty layers to paint. | One canvas, made with the game and empty until a win, with the same throw. I also thought of making the sixty elements in advance and only showing them: that saves the 50 ms, but not the sixty layers. |
-| Then about 10 ms went to making the win sound: 36 oscillators in the frame where the win appears, and six more on every bounce. | Each sound is played once into an `OfflineAudioContext` when the scene loads, and from then on that recording is played: one node instead of dozens. |
+| Then about 10 ms went to making the win sound: 36 oscillators in the frame where the win appears, and six more on every bounce. | Each sound is played once into an `OfflineAudioContext` when the scene loads, and from then on that recording is played: one node instead of dozens. Since then the sounds are real recordings, and the rule is the same: each file is decoded once, after the game can be played, and playing it is one node. |
 | The same version with the rays hidden lost as few frames as a loss. The rays were two conic gradients under a mask, about 2000 pixels across on that phone, painted right when the win appears. | Each layer is drawn once into a 512-pixel canvas, with the fade already in it (`coinRays.ts`). The browser only scales and turns it. Side by side on the phone, the two versions look the same. |
 
 ## What I would measure next

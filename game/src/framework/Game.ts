@@ -14,6 +14,7 @@ import type { BetOptions } from './ui/BetSelector.ts';
 import { Button } from './ui/Button.ts';
 import { LoadingScreen } from './ui/LoadingScreen.ts';
 import { Message } from './ui/Message.ts';
+import { PayoutCoins } from './ui/PayoutCoins.ts';
 import { QuotePanel } from './ui/QuotePanel.ts';
 import { ResultPanel } from './ui/ResultPanel.ts';
 import { ToggleButton } from './ui/ToggleButton.ts';
@@ -37,6 +38,8 @@ export type GameOptions<TRound extends Round> = {
   texts: GameTexts;
   /** The game's recorded sounds, the framework's own among them. They are downloaded once the game can be played. */
   sounds: SoundFiles;
+  /** A picture of a coin. Copies of it carry each payout to the balance. */
+  payoutCoin: string;
 };
 
 const find = (selector: string): HTMLElement => document.querySelector<HTMLElement>(selector)!;
@@ -70,14 +73,18 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   private readonly _hint = new Message('hint');
   private readonly _result = new ResultPanel();
   private readonly _alert = new AlertDialog();
+  private readonly _payoutCoins: PayoutCoins;
+  /** A payout shown on the stage whose new balance the server has not sent yet. */
+  private _payoutOnItsWay = 0;
   private _slowTimers: number[] = [];
   /** The connection is often ready before the images are, and a bet needs something to show it. */
   private _sceneReady = false;
   private _hasPlayed = false;
 
-  constructor({ id, clientVersion, isRound, bet, texts, sounds }: GameOptions<TRound>) {
+  constructor({ id, clientVersion, isRound, bet, texts, sounds, payoutCoin }: GameOptions<TRound>) {
     this._texts = texts;
     this._soundFiles = sounds;
+    this._payoutCoins = new PayoutCoins(payoutCoin);
     this._lowestBet = Math.min(...bet.steps);
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
     this._connection = new ServerConnection<TRound>({
@@ -130,7 +137,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
       this._playButton.root,
     );
     find('#stage').append(this._hint.root, this._result.root, this._banner.root, this._toast.root);
-    document.body.append(this._alert.root);
+    document.body.append(this._payoutCoins.root, this._alert.root);
     this._refreshControls();
 
     const sceneReady = this._startScene();
@@ -192,7 +199,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     this._betSelector.on('change', (bet) => this._quotes.setBet(bet));
     this._quotes.on('change', () => this._refreshControls());
     this._flow.on('balance', (balance) => {
-      this._balancePanel.setBalance(balance);
+      this._showBalance(balance);
       this._refreshControls();
     });
     this._flow.on('state', (state) => this._onState(state));
@@ -242,8 +249,25 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
 
   private _launch(): void {
     this._hasPlayed = true;
+    this._payoutCoins.finish();
     this._result.hide();
     this.launch();
+  }
+
+  /**
+   * A balance the server sent. After a win it arrives as coins flying from the payout, and the number
+   * walks there from the balance before. Any other balance jumps in, as does a win nobody is looking at.
+   */
+  private _showBalance(balance: number): void {
+    const payout = this._payoutOnItsWay;
+    if (payout > 0 && balance > this._balancePanel.balance && this._result.isShown && this._payoutCoins.canFly) {
+      this._payoutOnItsWay = 0;
+      const coins = this._payoutCoins.countFor(payout, this.turbo);
+      this._balancePanel.walkTo(balance, coins);
+      this._payoutCoins.fly(this._result.amountElement, this._balancePanel.amountElement, coins, this.turbo, () => this._balancePanel.coinArrived());
+    } else {
+      this._balancePanel.setBalance(balance);
+    }
   }
 
   private async _show(round: TRound): Promise<void> {
@@ -257,8 +281,14 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
       this._result.showLoss(name, this._texts.lost);
     }
     this.celebrate(round);
-    // Only now: a round acknowledged earlier would be lost if the page reloaded before the player saw it.
-    await this._flow.settle(round);
+    // The new balance comes in the reply to this ack, and the coins wait for it.
+    this._payoutOnItsWay = round.payout;
+    try {
+      // Only now: a round acknowledged earlier would be lost if the page reloaded before the player saw it.
+      await this._flow.settle(round);
+    } finally {
+      this._payoutOnItsWay = 0;
+    }
   }
 
   /** Why there is no result. Every text about money here is something the server confirmed. */

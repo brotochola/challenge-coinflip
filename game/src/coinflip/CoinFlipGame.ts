@@ -1,5 +1,6 @@
 import { Game } from '../framework/Game.ts';
 import { Confetti } from '../framework/ui/confetti.ts';
+import { PaperRain } from '../framework/ui/paperRain.ts';
 import { vibrate } from '../framework/vibrate.ts';
 import { Coin } from './Coin.ts';
 import { isCoinRound } from './CoinRound.ts';
@@ -32,6 +33,8 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
   }, 'heads');
   private readonly _coin = new Coin(reliefImage);
   private readonly _confetti = new Confetti();
+  /** Every win of a streak, as the stands sing. */
+  private readonly _paperRain = new PaperRain();
   /** The crowd's layers. During a streak the chant takes the crowd's place, and gives it back on a loss. */
   private readonly _crowd = this.sounds.loop('crowd');
   private readonly _tension = this.sounds.loop('tension');
@@ -45,6 +48,7 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
       isRound: isCoinRound,
       texts,
       sounds: coinSounds,
+      payoutCoin: headsImage,
       // Amounts, not multipliers: those always come from the server.
       bet: { steps: [1, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000], shortcuts: [10, 50, 100, 500], initial: 10 },
     });
@@ -72,6 +76,7 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
       vibrate(strength);
     });
     stage.append(this._confetti.root);
+    document.body.append(this._paperRain.root);
     // It plays as soon as its file is here and the player has touched the page.
     this._crowd.fadeTo(CROWD_VOLUME, 2);
   }
@@ -123,6 +128,7 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
     }
     this._sidePicker.outcome = won ? 'won' : 'lost';
     if (won) this._confetti.throw();
+    if (won && this._winsInARow >= WINS_TO_SING) this._paperRain.fall();
   }
 
   protected cancelLaunch(): Promise<void> {

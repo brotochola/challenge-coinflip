@@ -29,6 +29,15 @@ export class ResultPanel extends UIElement {
     root.append(this._title, this._amount, this._text, this._spoken);
   }
 
+  get isShown(): boolean {
+    return this.root.classList.contains('is-shown');
+  }
+
+  /** Where the coins of a payout fly from. */
+  get amountElement(): HTMLElement {
+    return this._amount;
+  }
+
   /** `payout` is the number the server sent, and the count always ends on it. Returns how many milliseconds the count takes. */
   showWin(title: string, payout: number, fast: boolean): number {
     const duration = fast ? FAST_COUNT_MS : COUNT_MS;

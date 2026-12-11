@@ -280,6 +280,8 @@ html { font-size: clamp(16px, min(4.1vw, 1.9vh), 24px); }
 .result-amount:empty, .result-text:empty { display: none; }
 .result-text { margin-top: 0.25rem; color: #d3cee4; font-size: clamp(0.9375rem, 5cqh, max(1.0625rem, 2.8cqh)); }
 .confetti { position: absolute; top: -55%; left: -50%; width: 200%; height: 200%; pointer-events: none; }
+/* Under the alerts, over everything else. */
+.screen-canvas { position: fixed; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
 /* For screen readers only. */
 .only-spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

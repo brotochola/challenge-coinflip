@@ -11,6 +11,7 @@
   "scripts": {
     "start": "node src/main.ts",
     "play": "node game/scripts/play.ts",
+    "measure": "node game/scripts/measure.ts",
     "dev": "node game/scripts/play.ts --dev",
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",

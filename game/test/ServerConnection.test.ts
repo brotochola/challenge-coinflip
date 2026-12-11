@@ -5,7 +5,7 @@ import { ConnectionLost, ReplyTimeout, ServerError } from '../src/framework/net/
 import type { ConnectionEvents } from '../src/framework/net/ServerConnection.ts';
 import type { CoinRound } from '../src/coinflip/CoinRound.ts';
 import type { FaultConfig } from '../../src/config.ts';
-import { connected, letPass, makeClient, startServer, until } from './helpers.ts';
+import { connected, letPass, makeClient, startServer, until, whileTimePasses } from './helpers.ts';
 import type { TestClient } from './helpers.ts';
 
 type Welcome = ConnectionEvents<CoinRound>['welcome'];
@@ -119,6 +119,40 @@ test('notices a connection that died without closing', async (t) => {
   assert.equal(ana.connection.status, 'reconnecting');
   server.clock.advance(400);
   await until(() => ana.connection.status === 'ready', 'it reconnects');
+});
+
+test('notices much sooner a connection that dies while a reply is awaited', async (t) => {
+  const { server, client } = await setUp(t);
+  const ana = client();
+  await connected(ana);
+  const deadSocket = ana.socket();
+  deadSocket.loseIncoming = () => true;
+
+  ana.connection.request('get_balance', {}).catch(() => {});
+  server.clock.advance(1_500);
+  assert.equal(deadSocket.sent.at(-1)!['type'], 'ping');
+  server.clock.advance(2_900);
+  assert.equal(ana.connection.status, 'ready');
+  server.clock.advance(100);
+  assert.equal(ana.connection.status, 'reconnecting');
+  server.clock.advance(400);
+  await until(() => ana.connection.status === 'ready', 'it reconnects');
+});
+
+test('a reply the server holds for 2 s does not look like a dead connection', async (t) => {
+  const { server, client } = await setUp(t, { latency: { probability: 1, delayMs: 2_000 } });
+  const ana = client();
+  const ready = new Promise<void>((resolve) => ana.connection.on('status', (status) => { if (status === 'ready') resolve(); }));
+  ana.connection.connect();
+  await whileTimePasses(server, ready);
+
+  for (let request = 0; request < 5; request += 1) {
+    assert.equal((await whileTimePasses(server, ana.connection.request('get_balance', {}))).balance, 1000);
+  }
+  await letPass(server, 5);
+  assert.equal(ana.sockets.length, 1);
+  assert.ok(!ana.statuses.includes('reconnecting'));
+  assert.ok(ana.socket().sent.some((frame) => frame['type'] === 'ping'), 'the silence was checked with a ping');
 });
 
 test('an idle connection that answers its pings stays open', async (t) => {

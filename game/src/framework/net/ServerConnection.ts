@@ -12,6 +12,12 @@ const REPLY_TIMEOUT_MS = 4_000;
 const CONNECT_TIMEOUT_MS = 8_000;
 const PING_AFTER_SILENCE_MS = 10_000;
 const DEAD_AFTER_PING_MS = 5_000;
+/**
+ * While a request waits for its reply, silence is suspicious much sooner: a player is looking at a coin in
+ * the air. A ping that goes behind a reply the server holds for 2 s still arrives within the 3 s.
+ */
+const PING_WHILE_WAITING_MS = 1_500;
+const DEAD_WHILE_WAITING_MS = 3_000;
 const RETRY_DELAYS_MS = [300, 600, 1_200, 2_400, 5_000];
 
 /** Close codes after which connecting again would fail the same way. */
@@ -95,6 +101,8 @@ export class ServerConnection<TRound extends Round> extends Emitter<ConnectionEv
   private _cancelRetry: Cancel | null = null;
   private _cancelConnectTimeout: Cancel = () => {};
   private _cancelHeartbeat: Cancel = () => {};
+  /** listening: something arrived less than 1.5 s ago. resting: nothing to wait for. pinged: a ping is out. */
+  private _heartbeat: 'listening' | 'resting' | 'pinged' = 'listening';
 
   constructor(options: ConnectionOptions<TRound>) {
     super();
@@ -155,8 +163,7 @@ export class ServerConnection<TRound extends Round> extends Emitter<ConnectionEv
       this._open();
     } else if (this._status === 'ready') {
       this._cancelHeartbeat();
-      this._send(this._nextRequestId(), 'ping', {});
-      this._cancelHeartbeat = this._clock.schedule(DEAD_AFTER_PING_MS, () => this.reconnect());
+      this._ping(DEAD_AFTER_PING_MS);
     }
   }
 
@@ -203,6 +210,8 @@ export class ServerConnection<TRound extends Round> extends Emitter<ConnectionEv
     });
     this._pending.set(reqId, { replyType: REPLY_TYPE[type], onReply, onError, cancelTimeout });
     this._send(reqId, type, body);
+    // Silence now counts from this request. Listening or pinged, the clock that runs is already shorter.
+    if (this._heartbeat === 'resting') this._waitForSilence();
   }
 
   private _nextRequestId(): string {
@@ -268,7 +277,24 @@ export class ServerConnection<TRound extends Round> extends Emitter<ConnectionEv
   private _waitForSilence(): void {
     if (this._status !== 'ready') return;
     this._cancelHeartbeat();
-    this._cancelHeartbeat = this._clock.schedule(PING_AFTER_SILENCE_MS, () => this.checkNow());
+    this._heartbeat = 'listening';
+    this._cancelHeartbeat = this._clock.schedule(PING_WHILE_WAITING_MS, () => {
+      if (this._pending.size > 0) this._ping(DEAD_WHILE_WAITING_MS);
+      else this._rest();
+    });
+  }
+
+  /** Nothing is awaited: the slow heartbeat, unless a request goes out before it beats. */
+  private _rest(): void {
+    this._heartbeat = 'resting';
+    this._cancelHeartbeat = this._clock.schedule(PING_AFTER_SILENCE_MS - PING_WHILE_WAITING_MS, () => this._ping(DEAD_AFTER_PING_MS));
+  }
+
+  /** Anything that arrives before the limit calls off the reconnection. */
+  private _ping(deadAfterMs: number): void {
+    this._heartbeat = 'pinged';
+    this._send(this._nextRequestId(), 'ping', {});
+    this._cancelHeartbeat = this._clock.schedule(deadAfterMs, () => this.reconnect());
   }
 
   /**

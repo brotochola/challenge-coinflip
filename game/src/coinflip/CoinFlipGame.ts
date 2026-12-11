@@ -11,10 +11,12 @@ import headsImage from './art/coin-heads.webp';
 import reliefImage from './art/coin-relief.webp';
 import tailsImage from './art/coin-tails.webp';
 
-/** How loud each layer of the crowd is, from 0 to 1. The result sounds play at full volume over them. */
-const CROWD_VOLUME = 0.35;
+/** How loud each layer of the crowd is, from 0 to 1. The crowd is low, so that it covers nothing. */
+const CROWD_VOLUME = 0.2;
 const TENSION_VOLUME = 0.55;
-const CHANT_VOLUME = 0.6;
+const CHANT_VOLUME = 0.5;
+/** A little under full, so that the coins of the payout are heard through the shout. */
+const GOAL_VOLUME = 0.7;
 /** Wins in a row before the stands start to sing. */
 const WINS_TO_SING = 3;
 /** In turbo the next throw comes soon: the goal is cut short instead of being buried by it. */
@@ -27,7 +29,7 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
   }, 'heads');
   private readonly _coin = new Coin(reliefImage);
   private readonly _confetti = new Confetti();
-  /** The crowd's layers. The chant goes over the crowd, never instead of it. */
+  /** The crowd's layers. During a streak the chant takes the crowd's place, and gives it back on a loss. */
   private readonly _crowd = this.sounds.loop('crowd');
   private readonly _tension = this.sounds.loop('tension');
   private readonly _chant = this.sounds.loop('chant');
@@ -101,13 +103,20 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
     // The result comes in at once and the held breath fades out under it, so there is no gap between them.
     this._tension.fadeTo(0, 0.8);
     if (won) {
-      this.sounds.play('goal', this.turbo ? { lasts: TURBO_GOAL_SECONDS } : {});
+      this.sounds.play('goal', { gain: GOAL_VOLUME, ...(this.turbo ? { lasts: TURBO_GOAL_SECONDS } : {}) });
       this._winsInARow += 1;
-      if (this._winsInARow >= WINS_TO_SING) this._chant.fadeTo(CHANT_VOLUME, 3);
+      if (this._winsInARow === WINS_TO_SING) {
+        // One crossfade: the singing grows while the crowd goes, so the ground is never quiet.
+        this._chant.fadeTo(CHANT_VOLUME, 3);
+        this._crowd.fadeTo(0, 3);
+      }
     } else {
       this.sounds.play('miss');
+      if (this._winsInARow >= WINS_TO_SING) {
+        this._chant.fadeTo(0, 2.5);
+        this._crowd.fadeTo(CROWD_VOLUME, 2.5);
+      }
       this._winsInARow = 0;
-      this._chant.fadeTo(0, 2.5);
     }
     this._sidePicker.outcome = won ? 'won' : 'lost';
     if (won) this._confetti.throw();

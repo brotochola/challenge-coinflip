@@ -46,7 +46,7 @@ test('the connection and the round know nothing about the screen', () => {
 test('what is on the screen never talks to the server', () => {
   check('framework/ui/', (path) => /^framework\/(net|round)\//.test(path));
   check('framework/audio/', (path) => /^framework\/(net|round|ui)\//.test(path));
-  for (const file of ['Coin.ts', 'SidePicker.ts', 'coinScene.ts', 'CssCoin.ts', 'coinView.ts', 'coinMotion.ts', 'coinSounds.ts']) {
+  for (const file of ['Coin.ts', 'coinScene.ts', 'CssCoin.ts', 'coinView.ts', 'coinMotion.ts', 'coinSounds.ts']) {
     check(`coinflip/${file}`, (path) => /^framework\/(net|round)\//.test(path));
   }
 });

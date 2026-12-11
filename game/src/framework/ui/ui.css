@@ -199,8 +199,32 @@ html { font-size: clamp(16px, min(4.1vw, 1.9vh), 24px); }
 .toggle[aria-pressed='true'] .when-on { stroke: var(--chosen); }
 .toggle[aria-pressed='true'] .when-off, .toggle[aria-pressed='false'] .when-on { display: none; }
 
+/* What the player bets on (Pick.ts): big buttons side by side, green when chosen, gold when it won. */
+.picks { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 0.75rem; }
+.pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  height: 3.75rem;
+  padding: 0 0.5rem;
+  border: 2px solid var(--line);
+  border-radius: 1rem;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 1.1875rem;
+  font-weight: 800;
+}
+.pick img { width: 2.5rem; opacity: 0.7; transition: opacity 0.15s; }
+.pick[aria-pressed='true'] { border-color: var(--chosen); box-shadow: 0 0 18px #2ee59d55, inset 0 0 18px #2ee59d1f; color: var(--text); }
+.pick[aria-pressed='true'] img { opacity: 1; }
+.pick.has-won { border-color: var(--gold); box-shadow: 0 0 26px #ffc83d99, inset 0 0 18px #ffc83d33; opacity: 1; }
+.pick.has-lost { border-color: #6b6680; box-shadow: none; animation: shake 0.35s; }
+@keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+
+/* A number with − and + (Stepper.ts), and a row of pills of which one is chosen (Choices.ts). */
 .bet { display: grid; gap: inherit; }
-.bet-row {
+.stepper {
   display: grid;
   grid-template-columns: 3.5rem 1fr 3.5rem;
   place-items: center;
@@ -209,17 +233,18 @@ html { font-size: clamp(16px, min(4.1vw, 1.9vh), 24px); }
   border-radius: 1.75rem;
   background: var(--panel);
 }
-.bet-step { width: 3rem; height: 3rem; border-radius: 50%; background: var(--raised); font-size: 1.625rem; font-weight: 800; }
-.bet-amount { text-align: center; }
-.bet-amount .label { display: block; font-size: 0.75rem; }
-.bet-amount strong { font-size: 1.4375rem; }
-.bet-shortcuts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.5rem; }
-.bet-shortcut { height: 2.75rem; border: 1px solid var(--line); border-radius: 1.375rem; background: #0f0f0fb3; color: var(--muted); font-size: 1.0625rem; }
-.bet-shortcut[aria-pressed='true'] { border-color: var(--violet); background: #5228ff40; color: var(--text); }
+.stepper-step { width: 3rem; height: 3rem; border-radius: 50%; background: var(--raised); font-size: 1.625rem; font-weight: 800; }
+.stepper-value { text-align: center; }
+.stepper-value .label { display: block; font-size: 0.75rem; }
+.stepper-value strong { font-size: 1.4375rem; }
+.choices { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.5rem; }
+.choice { height: 2.75rem; border: 1px solid var(--line); border-radius: 1.375rem; background: #0f0f0fb3; color: var(--muted); font-size: 1.0625rem; }
+.choice[aria-pressed='true'] { border-color: var(--violet); background: #5228ff40; color: var(--text); }
 
 .quote { display: flex; justify-content: space-between; padding: 0.125rem 0.375rem; border-radius: 0.5rem; }
-.quote strong { margin-left: 0.375rem; color: var(--text); font-size: 1.5rem; }
-.quote .win { color: var(--gold); }
+.quote .stat { display: flex; align-items: baseline; gap: 0.375rem; }
+.quote strong { color: var(--text); font-size: 1.5rem; }
+.quote-win strong { color: var(--gold); }
 
 .main-button {
   height: 4rem;
@@ -263,7 +288,7 @@ html { font-size: clamp(16px, min(4.1vw, 1.9vh), 24px); }
 .main-button.is-stop::before { content: none; }
 
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) {
-  .bet-row { height: 3.25rem; }
+  .stepper, .pick { height: 3.25rem; }
   .main-button, .auto-button { height: 3.5rem; }
 }
 
@@ -348,10 +373,10 @@ html { font-size: clamp(16px, min(4.1vw, 1.9vh), 24px); }
   .dialog-actions { grid-auto-flow: column; grid-auto-columns: 1fr; }
 }
 /* The autoplay dialog: two rows of choices. */
-.auto-group { display: grid; gap: 0.5rem; text-align: left; }
-.auto-group .label { font-size: 0.875rem; }
-.auto-options { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.375rem; }
-.auto-options .bet-shortcut { padding: 0 0.25rem; font-size: 1rem; white-space: nowrap; }
+.auto-field { display: grid; gap: 0.5rem; text-align: left; }
+.auto-field .label { font-size: 0.875rem; }
+.auto-dialog .choices { gap: 0.375rem; }
+.auto-dialog .choice { padding: 0 0.25rem; font-size: 1rem; white-space: nowrap; }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
 
 /* For who asked for less motion. calm.ts decides when. */

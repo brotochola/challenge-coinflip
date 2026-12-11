@@ -1,4 +1,4 @@
-import { createNode, UIElement } from './UIElement.ts';
+import { createButton, UIElement } from './UIElement.ts';
 
 /** A round button that stays on or off, with an icon and no text. */
 export class ToggleButton extends UIElement<{ change: boolean }> {
@@ -6,8 +6,7 @@ export class ToggleButton extends UIElement<{ change: boolean }> {
 
   /** `icon` is SVG markup. `label` is what a screen reader says. */
   constructor(label: string, icon: string, on: boolean) {
-    const button = createNode('button', { class: 'toggle', html: icon });
-    button.type = 'button';
+    const button = createButton({ class: 'toggle', html: icon });
     button.title = label;
     button.setAttribute('aria-label', label);
     super(button);

@@ -2,11 +2,14 @@ import type { GameTexts } from '../framework/GameTexts.ts';
 import { formatMultiplier } from '../framework/ui/format.ts';
 
 type CoinTexts = {
+  /** What the player picks, for screen readers. */
+  side: string;
   heads: string;
   tails: string;
 };
 
 export const texts: GameTexts & CoinTexts = {
+  side: 'Side',
   heads: 'Heads',
   tails: 'Tails',
   balance: 'Balance',

@@ -1,3 +1,5 @@
+import { Choices } from './Choices.ts';
+import { Stepper } from './Stepper.ts';
 import { createNode, UIElement } from './UIElement.ts';
 
 export type BetOptions = {
@@ -9,79 +11,42 @@ export type BetOptions = {
   initial: number;
 };
 
+const formatBet = (bet: number) => bet.toLocaleString('en-US');
+
+/** The bet: − and + through every amount, and a row of the usual ones. */
 export class BetSelector extends UIElement<{ change: number }> {
-  private readonly _steps: number[];
-  private readonly _amount = createNode('strong');
-  private readonly _less = createNode('button', { class: 'bet-step', text: '−' });
-  private readonly _more = createNode('button', { class: 'bet-step', text: '+' });
-  private readonly _shortcuts = new Map<number, HTMLButtonElement>();
-  private _bet: number;
-  private _max = Infinity;
-  private _enabled = true;
+  private readonly _stepper: Stepper;
+  private readonly _shortcuts: Choices<number>;
 
   constructor({ label, steps, shortcuts, initial }: BetOptions) {
     super(createNode('div', { class: 'bet' }));
-    this._steps = steps;
-    this._bet = initial;
-    this._less.setAttribute('aria-label', 'Lower bet');
-    this._more.setAttribute('aria-label', 'Higher bet');
-    this._less.addEventListener('click', () => this._set(this._lower()));
-    this._more.addEventListener('click', () => this._set(this._higher()));
-    for (const amount of shortcuts) {
-      const button = createNode('button', { class: 'bet-shortcut', text: String(amount) });
-      button.addEventListener('click', () => this._set(amount));
-      this._shortcuts.set(amount, button);
-    }
-    for (const button of [this._less, this._more, ...this._shortcuts.values()]) button.type = 'button';
-    const amount = createNode('div', { class: 'bet-amount' }, [createNode('span', { class: 'label', text: label }), this._amount]);
-    this.root.append(
-      createNode('div', { class: 'bet-row' }, [this._less, amount, this._more]),
-      createNode('div', { class: 'bet-shortcuts' }, [...this._shortcuts.values()]),
-    );
-    this._render();
+    this._stepper = new Stepper({ label, steps, value: initial, format: formatBet, lower: 'Lower bet', higher: 'Higher bet' });
+    this._shortcuts = new Choices({ choices: shortcuts.map((amount) => ({ value: amount, label: formatBet(amount) })), value: initial, label });
+    // Each one follows the other. Only the stepper says the change, so it is said once.
+    this._stepper.on('change', (bet) => {
+      this._shortcuts.value = bet;
+      this.emit('change', bet);
+    });
+    this._shortcuts.on('change', (bet) => { this._stepper.value = bet; });
+    this.root.append(this._stepper.root, this._shortcuts.root);
   }
 
   get bet(): number {
-    return this._bet;
+    return this._stepper.value;
   }
 
   set bet(bet: number) {
-    this._set(bet);
+    this._stepper.value = bet;
   }
 
   /** The player cannot pick more than this. A courtesy: the server is the one that checks it. */
   set max(max: number) {
-    this._max = max;
-    this._render();
+    this._stepper.max = max;
+    this._shortcuts.allow((amount) => amount <= max);
   }
 
   set enabled(enabled: boolean) {
-    this._enabled = enabled;
-    this._render();
-  }
-
-  private _lower(): number | undefined {
-    return this._steps.filter((step) => step < this._bet).at(-1);
-  }
-
-  private _higher(): number | undefined {
-    return this._steps.find((step) => step > this._bet && step <= this._max);
-  }
-
-  private _set(bet: number | undefined): void {
-    if (bet === undefined || bet === this._bet) return;
-    this._bet = bet;
-    this._render();
-    this.emit('change', bet);
-  }
-
-  private _render(): void {
-    this._amount.textContent = this._bet.toLocaleString('en-US');
-    this._less.disabled = !this._enabled || this._lower() === undefined;
-    this._more.disabled = !this._enabled || this._higher() === undefined;
-    for (const [amount, button] of this._shortcuts) {
-      button.disabled = !this._enabled || amount > this._max;
-      button.setAttribute('aria-pressed', String(amount === this._bet));
-    }
+    this._stepper.enabled = enabled;
+    this._shortcuts.enabled = enabled;
   }
 }

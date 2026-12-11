@@ -1,11 +1,11 @@
 import { Game } from '../framework/Game.ts';
 import { Confetti } from '../framework/ui/confetti.ts';
+import { Pick } from '../framework/ui/Pick.ts';
 import { PaperRain } from '../framework/ui/paperRain.ts';
 import { vibrate } from '../framework/vibrate.ts';
 import { Coin } from './Coin.ts';
 import { isCoinRound } from './CoinRound.ts';
 import type { CoinRound, Side } from './CoinRound.ts';
-import { SidePicker } from './SidePicker.ts';
 import { coinSounds } from './coinSounds.ts';
 import { texts } from './texts.ts';
 import headsImage from './art/coin-heads.webp';
@@ -27,10 +27,14 @@ const WINS_TO_SING = 3;
 const TURBO_GOAL_SECONDS = 1.6;
 
 export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
-  private readonly _sidePicker = new SidePicker({
-    heads: { label: texts.heads, image: headsImage },
-    tails: { label: texts.tails, image: tailsImage },
-  }, 'heads');
+  private readonly _sidePicker = new Pick<Side>({
+    choices: [
+      { value: 'heads', label: texts.heads, image: headsImage },
+      { value: 'tails', label: texts.tails, image: tailsImage },
+    ],
+    value: 'heads',
+    label: texts.side,
+  });
   private readonly _coin = new Coin(reliefImage);
   private readonly _confetti = new Confetti();
   /** Every win of a streak, as the stands sing. */
@@ -63,7 +67,7 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
   }
 
   protected currentChoice(): { pick: Side } {
-    return { pick: this._sidePicker.side };
+    return { pick: this._sidePicker.value };
   }
 
   protected async createScene(stage: HTMLElement): Promise<void> {
@@ -97,7 +101,7 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
 
   protected present(round: CoinRound): Promise<void> {
     // After a reload the picker is back at its first side. The round knows which one was played.
-    this._sidePicker.side = round.pick;
+    this._sidePicker.value = round.pick;
     return this._coin.landOn(round.result);
   }
 

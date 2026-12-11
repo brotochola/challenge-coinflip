@@ -2,7 +2,7 @@ import type { Round } from '../net/protocol.ts';
 import type { LoggedRound } from '../RoundLog.ts';
 import { Dialog } from './Dialog.ts';
 import { formatMoney, formatMultiplier } from './format.ts';
-import { createNode, UIElement } from './UIElement.ts';
+import { createButton, createNode, UIElement } from './UIElement.ts';
 import './history.css';
 
 export type HistoryTexts = {
@@ -44,8 +44,7 @@ export class RoundHistory<TRound extends Round> extends UIElement {
   private _hasShown = false;
 
   constructor({ texts, name }: RoundHistoryOptions<TRound>) {
-    const strip = createNode('button', { class: 'history' });
-    strip.type = 'button';
+    const strip = createButton({ class: 'history' });
     strip.title = texts.title;
     strip.setAttribute('aria-label', texts.title);
     strip.hidden = true;

@@ -1,4 +1,4 @@
-import { createNode, UIElement } from './UIElement.ts';
+import { createButton, createNode, UIElement } from './UIElement.ts';
 
 export type DialogAction = { label: string; onPress?: () => void };
 
@@ -50,8 +50,7 @@ export abstract class Dialog<TEvents = Record<never, never>> extends UIElement<T
   /** Each button closes the dialog first, and then does what it does. */
   protected open({ title, body, actions, role = 'dialog' }: DialogContent): void {
     const buttons = actions.map(({ label, onPress }) => {
-      const button = createNode('button', { text: label });
-      button.type = 'button';
+      const button = createButton({ text: label });
       button.addEventListener('click', () => {
         this.hide();
         onPress?.();

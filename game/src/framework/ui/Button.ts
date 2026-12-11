@@ -1,11 +1,10 @@
-import { createNode, UIElement } from './UIElement.ts';
+import { createButton, UIElement } from './UIElement.ts';
 
 export class Button extends UIElement<{ press: void }> {
   private readonly _button: HTMLButtonElement;
 
   constructor(className: string, label: string) {
-    const button = createNode('button', { class: className, text: label });
-    button.type = 'button';
+    const button = createButton({ class: className, text: label });
     super(button);
     this._button = button;
     button.addEventListener('click', () => this.emit('press', undefined));

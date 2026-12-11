@@ -12,6 +12,13 @@ export function createNode<K extends keyof HTMLElementTagNameMap>(tag: K, props:
   return node;
 }
 
+/** A button that never submits a form, which a plain `<button>` would. */
+export function createButton(props: Props = {}, children: Node[] = []): HTMLButtonElement {
+  const button = createNode('button', props, children);
+  button.type = 'button';
+  return button;
+}
+
 /**
  * One control on the screen. It shows what it is given and reports what the player does. It never
  * talks to the server, and never decides anything about a bet.

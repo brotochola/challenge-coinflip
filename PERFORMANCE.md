@@ -32,7 +32,7 @@ The PC gave 1.5 s before, with Chrome slowing down the network. Chrome slows dow
 
 Reflections, confetti, the rays and the night sky weigh nothing, because code makes them.
 
-**The sounds come after: 563 KB in 18 files**, recordings in mono AAC (the click is so small that it goes inside the script). They are asked for when the loading bar is full, so they are not part of the first load and never delay the first flip; nothing can sound before the player's first tap anyway. Decoded, they take about 10 MB of memory: 79 s of sound at 32 kHz. Not measured yet on the phone: a win with the recorded sounds, and that memory.
+**The sounds come after: 498 KB in 19 files**, recordings in mono AAC (the click is so small that it goes inside the script). They are asked for when the loading bar is full, so they are not part of the first load and never delay the first flip; nothing can sound before the player's first tap anyway. Decoded, they take about 9 MB of memory: 68 s of sound at 32 kHz. Not measured yet on the phone: a win with the recorded sounds, and that memory.
 
 ## On the phone
 

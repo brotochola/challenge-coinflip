@@ -19,6 +19,7 @@ import { ResultPanel } from './ui/ResultPanel.ts';
 import { ToggleButton } from './ui/ToggleButton.ts';
 import { soundIcon, turboIcon } from './ui/icons.ts';
 import { SoundPlayer } from './audio/SoundPlayer.ts';
+import type { SoundFiles } from './audio/SoundPlayer.ts';
 import { isCalm } from './calm.ts';
 import { Preferences } from './Preferences.ts';
 
@@ -34,6 +35,8 @@ export type GameOptions<TRound extends Round> = {
   isRound: RoundGuard<TRound>;
   bet: Omit<BetOptions, 'label'>;
   texts: GameTexts;
+  /** The game's recorded sounds, the framework's own among them. They are downloaded once the game can be played. */
+  sounds: SoundFiles;
 };
 
 const find = (selector: string): HTMLElement => document.querySelector<HTMLElement>(selector)!;
@@ -47,6 +50,7 @@ const find = (selector: string): HTMLElement => document.querySelector<HTMLEleme
  */
 export abstract class Game<TRound extends Round, TChoice extends Record<string, unknown>> {
   private readonly _texts: GameTexts;
+  private readonly _soundFiles: SoundFiles;
   private readonly _lowestBet: number;
   private readonly _connection: ServerConnection<TRound>;
   private readonly _quotes: QuoteKeeper<TRound>;
@@ -71,8 +75,9 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   private _sceneReady = false;
   private _hasPlayed = false;
 
-  constructor({ id, clientVersion, isRound, bet, texts }: GameOptions<TRound>) {
+  constructor({ id, clientVersion, isRound, bet, texts, sounds }: GameOptions<TRound>) {
     this._texts = texts;
+    this._soundFiles = sounds;
     this._lowestBet = Math.min(...bet.steps);
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
     this._connection = new ServerConnection<TRound>({
@@ -168,11 +173,18 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     });
     this._turboButton.on('change', (on) => {
       this._preferences.set('turbo', on);
+      this.sounds.play(on ? 'toggleOn' : 'toggleOff');
       if (on) this._hurry();
     });
     this._soundButton.on('change', (on) => {
       this._preferences.set('sound', on);
       this.sounds.isOn = on;
+      // Turning it off is answered by the silence itself.
+      if (on) this.sounds.play('toggleOn');
+    });
+    // Every other button clicks. The main one has the game's own sound, and the switches have theirs.
+    document.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('button:not(.main-button, .toggle)')) this.sounds.play('click');
     });
     find('#stage').addEventListener('pointerdown', () => this._hurry());
     this._betSelector.on('change', (bet) => this._quotes.setBet(bet));
@@ -235,8 +247,13 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   private async _show(round: TRound): Promise<void> {
     await this.present(round);
     const name = this.nameResult(round);
-    if (round.payout > 0) this._result.showWin(`${name}! ${this._texts.won}`, round.payout, this.turbo);
-    else this._result.showLoss(name, this._texts.lost);
+    if (round.payout > 0) {
+      const counting = this._result.showWin(`${name}! ${this._texts.won}`, round.payout, this.turbo) / 1000;
+      this.sounds.play('count', { lasts: counting });
+      this.sounds.play('countEnd', { delay: counting });
+    } else {
+      this._result.showLoss(name, this._texts.lost);
+    }
     this.celebrate(round);
     // Only now: a round acknowledged earlier would be lost if the page reloaded before the player saw it.
     await this._flow.settle(round);
@@ -247,11 +264,11 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     const { alerts } = this._texts;
     if (outcome.kind === 'multiplier-changed') {
       const { title, text, accept, decline } = alerts.multiplierChanged(outcome.from, outcome.to);
-      this._alert.show({ title, text, actions: [{ label: accept, onPress: () => void this._play() }, { label: decline }] });
+      this._ask({ title, text, actions: [{ label: accept, onPress: () => void this._play() }, { label: decline }] });
     } else if (outcome.kind === 'not-placed') {
       if (outcome.reason === 'server') {
         const { title, text, retry, close } = alerts.notPlaced;
-        this._alert.show({ title, text, actions: [{ label: retry, onPress: () => void this._play() }, { label: close }] });
+        this._ask({ title, text, actions: [{ label: retry, onPress: () => void this._play() }, { label: close }] });
       } else {
         this._tell(outcome.reason === 'balance' ? 'notEnoughBalance' : 'betNotAllowed');
       }
@@ -259,9 +276,14 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     // A lost session and a tab that was replaced have an alert of their own, because they can also happen at rest.
   }
 
+  private _ask(alert: Parameters<AlertDialog['show']>[0]): void {
+    this.sounds.play('alert');
+    this._alert.show(alert);
+  }
+
   private _tell(alert: 'sessionLost' | 'notEnoughBalance' | 'betNotAllowed' | 'rejected' | 'notLoaded', onPress?: () => void): void {
     const { title, text, close } = this._texts.alerts[alert];
-    this._alert.show({ title, text, actions: [{ label: close, ...(onPress ? { onPress } : {}) }] });
+    this._ask({ title, text, actions: [{ label: close, ...(onPress ? { onPress } : {}) }] });
   }
 
   private _onStatus(status: ConnectionStatus): void {
@@ -270,7 +292,7 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     this._loading.say(status === 'reconnecting' ? this._texts.connecting : '');
     if (status === 'replaced') {
       const { title, text, takeOver } = this._texts.alerts.replaced;
-      this._alert.show({ title, text, actions: [{ label: takeOver, onPress: () => this._connection.takeOver() }] });
+      this._ask({ title, text, actions: [{ label: takeOver, onPress: () => this._connection.takeOver() }] });
     }
     if (status === 'rejected') this._tell('rejected', () => location.reload());
     this._refreshControls();
@@ -296,6 +318,8 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     // The last one is the first quote, unless there is a round from before to finish first.
     const loaded = [this._sceneReady, state !== 'connecting', state !== 'connecting' && (this._quotes.current !== null || !resting)];
     this._loading.progress = loaded.filter(Boolean).length / loaded.length;
+    // Only now, so that the sounds never share the network with what the first bet needs.
+    if (loaded.every(Boolean)) void this.sounds.load(this._soundFiles);
     this._betSelector.max = balance;
     this._betSelector.enabled = resting;
     this.setControlsEnabled(resting);

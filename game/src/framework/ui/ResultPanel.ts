@@ -29,11 +29,13 @@ export class ResultPanel extends UIElement {
     root.append(this._title, this._amount, this._text, this._spoken);
   }
 
-  /** `payout` is the number the server sent, and the count always ends on it. */
-  showWin(title: string, payout: number, fast: boolean): void {
+  /** `payout` is the number the server sent, and the count always ends on it. Returns how many milliseconds the count takes. */
+  showWin(title: string, payout: number, fast: boolean): number {
+    const duration = fast ? FAST_COUNT_MS : COUNT_MS;
     this._show('is-win', title, WIN_STAYS_MS, `${title} ${formatMoney(payout)}`);
     this._text.textContent = '';
-    this._countTo(payout, fast ? FAST_COUNT_MS : COUNT_MS);
+    this._countTo(payout, duration);
+    return duration;
   }
 
   showLoss(title: string, text: string): void {

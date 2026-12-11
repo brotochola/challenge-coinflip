@@ -53,6 +53,11 @@ export class ConnectionLost extends Error {}
 
 export type ConnectionEvents<TRound> = {
   status: ConnectionStatus;
+  /**
+   * The hello of a new socket is on its way. A request sent now goes right behind it: the server answers in
+   * order, in the session the welcome will name, so it does not have to wait for the welcome.
+   */
+  greeting: void;
   /** Sent after every connection. `sessionLost`: we asked to resume a session and got a new one. */
   welcome: Welcome<TRound> & { sessionLost: boolean };
   push: Push;
@@ -103,6 +108,8 @@ export class ServerConnection<TRound extends Round> extends Emitter<ConnectionEv
   private _cancelHeartbeat: Cancel = () => {};
   /** listening: something arrived less than 1.5 s ago. resting: nothing to wait for. pinged: a ping is out. */
   private _heartbeat: 'listening' | 'resting' | 'pinged' = 'listening';
+  /** From the hello of this socket until it is dropped. */
+  private _greeted = false;
 
   constructor(options: ConnectionOptions<TRound>) {
     super();
@@ -170,7 +177,7 @@ export class ServerConnection<TRound extends Round> extends Emitter<ConnectionEv
   /** Rejects with ServerError, ReplyTimeout or ConnectionLost. */
   request<K extends Exclude<RequestType, 'hello' | 'ping'>>(type: K, body: Requests[K]): Promise<Replies<TRound>[K]> {
     return new Promise((resolve, reject) => {
-      if (this._status !== 'ready') reject(new ConnectionLost(`${type}: not connected`));
+      if (this._status !== 'ready' && !this._greeted) reject(new ConnectionLost(`${type}: not connected`));
       else this._ask(type, body, resolve, reject);
     });
   }
@@ -185,6 +192,8 @@ export class ServerConnection<TRound extends Round> extends Emitter<ConnectionEv
     socket.onopen = () => {
       const hello = { clientVersion: this._options.clientVersion };
       this._ask('hello', hello, (welcome) => this._onWelcome(welcome), () => this.reconnect());
+      this._greeted = true;
+      this.emit('greeting', undefined);
     };
     socket.onmessage = (event) => this._onMessage(String(event.data));
     socket.onclose = (event) => this._onClose(event.code);
@@ -308,6 +317,7 @@ export class ServerConnection<TRound extends Round> extends Emitter<ConnectionEv
     this._cancelHeartbeat();
     const socket = this._socket;
     this._socket = null;
+    this._greeted = false;
     if (socket !== null) {
       socket.onopen = socket.onmessage = socket.onclose = null;
       socket.close();

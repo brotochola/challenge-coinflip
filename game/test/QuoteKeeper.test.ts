@@ -98,3 +98,32 @@ test('asks again when the answer is lost, and after reconnecting', async (t) => 
   server.clock.advance(400);
   await until(() => quotes.current!.quoteId !== quoteId, 'it asks again after reconnecting');
 });
+
+test('asks for the quote right behind the hello, without waiting for the welcome', async (t) => {
+  const server = await startServer();
+  const client = makeClient(server);
+  t.after(() => { client.connection.close(); return server.srv.stop(); });
+  const quotes = new QuoteKeeper(client.connection, 10, server.clock);
+  const sentWhile: string[] = [];
+  client.prepareSocket = (socket) => {
+    socket.loseOutgoing = (frame) => { sentWhile.push(`${String(frame['type'])} while ${client.connection.status}`); return false; };
+  };
+  await connected(client);
+  await until(() => quotes.current !== null, 'the first quote arrives');
+  assert.deepEqual(sentWhile, ['hello while connecting', 'get_quote while connecting']);
+});
+
+test('a quote asked with the hello of an expired session is good for the new one', async (t) => {
+  const server = await startServer();
+  const client = makeClient(server, { userId: 'ana', sessionId: 'expired-long-ago' });
+  t.after(() => { client.connection.close(); return server.srv.stop(); });
+  const quotes = new QuoteKeeper(client.connection, 10, server.clock);
+  let sessionLost = false;
+  client.connection.on('welcome', (welcome) => { sessionLost = welcome.sessionLost; });
+  await connected(client);
+  await until(() => quotes.current !== null, 'the quote arrives');
+
+  assert.ok(sessionLost);
+  const { round } = await client.connection.request('place_round', { bet: 10, pick: 'heads', quoteId: quotes.current!.quoteId });
+  assert.equal(round.bet, 10);
+});

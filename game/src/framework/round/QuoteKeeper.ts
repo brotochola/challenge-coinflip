@@ -35,10 +35,11 @@ export class QuoteKeeper<TRound extends Round> extends Emitter<{ change: Quote |
     this._connection = connection;
     this._clock = clock;
     this._bet = bet;
+    // On every new socket, right behind the hello: while we were away, the server's pushes were lost.
+    connection.on('greeting', () => this.renew());
     connection.on('welcome', ({ sessionLost }) => {
-      // Quotes belong to a session. And while we were away, the server's pushes were lost.
+      // Quotes belong to a session. The one asked with the hello is already for the new session.
       if (sessionLost) this._setCurrent(null);
-      this.renew();
     });
     connection.on('push', (push) => {
       if (push.type !== 'quote_changed') return;

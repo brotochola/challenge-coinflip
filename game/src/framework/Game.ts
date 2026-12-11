@@ -187,6 +187,8 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
       if (event.target instanceof Element && event.target.closest('button:not(.main-button, .toggle)')) this.sounds.play('click');
     });
     find('#stage').addEventListener('pointerdown', () => this._hurry());
+    // The keyboard's way of tapping the stage. Space and Enter stay with the focused button, which may be Flip.
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') this._hurry(); });
     this._betSelector.on('change', (bet) => this._quotes.setBet(bet));
     this._quotes.on('change', () => this._refreshControls());
     this._flow.on('balance', (balance) => {

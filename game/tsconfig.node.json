@@ -5,5 +5,5 @@
     "moduleResolution": "bundler",
     "lib": ["esnext", "dom", "dom.iterable"]
   },
-  "include": ["scripts", "test"]
+  "include": ["scripts", "test", "vite.config.ts"]
 }

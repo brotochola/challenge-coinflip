@@ -164,14 +164,13 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 **How:**
 
 - The loading screen is in the HTML, over the stadium, so it shows up before any script.
+- The styles of the first screen are inside the HTML, put there when the game is built (`game/vite.config.ts`), so the loading screen does not wait for one more file. In Chrome on the network of the brief, the first paint went from 0.72 s to 0.41 s.
 - The relief and the fonts are asked for in the HTML. Before, the browser found out about them when the script and the styles had arrived. It saved 0.15 s.
 - The connection opens from the HTML, before the script arrives. On the Moto G84 that took the first flip from 2.35 s to 1.96 s.
 - Only one of the two stadiums is downloaded, portrait or landscape.
 - Nothing is downloaded for the sounds, the reflections, the confetti, the rays and the night sky, because code makes them.
 
 **Why not load in two steps:** at this size there is nothing left to postpone. A game with more art would need it, and the bar is ready for it.
-
-**Would revisit:** the first paint is at 0.6 s because it waits for the styles. Putting them inside the HTML would bring it close to 0.3 s.
 
 ## Trust
 

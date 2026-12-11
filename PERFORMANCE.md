@@ -8,7 +8,7 @@ The Moto G84 is a mid-range phone. A cheap one, with a weaker graphics card, is 
 
 ## Load
 
-The network of the brief (1.6 Mbps down, 150 ms), with an empty cache. A relay on the PC applies it to the files **and to the WebSocket**. The time is from opening the page to a Flip button that works. Each number is the middle one of eight loads. On a PC, `pnpm measure` does the same with Chrome, and `pnpm measure --vs <dir>` compares two builds.
+The network of the brief (1.6 Mbps down, 150 ms), with an empty cache. A relay on the PC applies it to the files **and to the WebSocket**. The time is from opening the page to a Flip button that works; since the loading screen ends in a Play button, it is to that button, which appears at the same moment. Each number is the middle one of eight loads. On a PC, `pnpm measure` does the same with Chrome, and `pnpm measure --vs <dir>` compares two builds.
 
 | Moto G84 | Before | Now |
 |---|---|---|
@@ -32,7 +32,7 @@ The PC gave 1.5 s before, with Chrome slowing down the network. Chrome slows dow
 
 Reflections, confetti, the rays and the night sky weigh nothing, because code makes them.
 
-**The sounds come after: 498 KB in 19 files**, recordings in mono AAC (the click is so small that it goes inside the script). They are asked for when the loading bar is full, so they are not part of the first load and never delay the first flip; nothing can sound before the player's first tap anyway. Decoded, they take about 9 MB of memory: 68 s of sound at 32 kHz. Not measured yet on the phone: a win with the recorded sounds, and that memory.
+**The sounds come after: 498 KB in 19 files**, recordings in mono AAC (the click is so small that it goes inside the script). They are asked for when the loading bar is full, so they are not part of the first load and never delay the first flip. They load while the Play button waits for its tap, which is what lets the page make sound. Decoded, they take about 9 MB of memory: 68 s of sound at 32 kHz. Not measured yet on the phone: a win with the recorded sounds, and that memory.
 
 ## On the phone
 

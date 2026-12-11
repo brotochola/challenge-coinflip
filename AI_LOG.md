@@ -102,7 +102,9 @@ Each entry says what I asked, what came back, and whether I kept it, changed it 
   - Its "uhhh"s were a crowd in a studio. I asked for a real ground; it found three more, and I found the two clearest myself (one of them CC BY, so it is credited in the README).
   - The chant has to go over the crowd, not instead of it, and the step from the crowd to a goal cannot have a silence. The tool found why there was one: its simulation turned the crowd down under the goal, and the goal started from the quiet before the shout.
 - **Changed again,** after hearing it in the game: the crowd lower and low-passed at 8 kHz so it covers nothing, the coins of the payout louder (the goal buried them), another button click, and during a streak only the chant. With a whole stadium singing, the crowd under it was only noise.
-- **Kept:** after checks in a muted Chrome that every throw plays its sounds in order, that nothing is downloaded before the game can be played, and that a streak brings the chant in and a loss brings the crowd back.
+- **Changed a third time:** the held breath made the crowd sound louder on every flip, and the "uhhh" was louder than the goal. I left the levels to the tool: the breath at about 6 dB over the crowd, the "uhhh" under the goal, and the breath and the chant low-passed like the crowd.
+- **My idea, its build:** a Play button at the end of the loading screen, so the crowd can sound from the start, as long as the load does not get longer. It appears at the moment the bar used to go, and a flip that a reload interrupted is shown again only after it.
+- **Kept:** after checks in a muted Chrome that every throw plays its sounds in order, that nothing is downloaded before the game can be played, that a streak brings the chant in and a loss brings the crowd back, and that nothing sounds before Play.
 
 ## 15. A device with no WebGL
 

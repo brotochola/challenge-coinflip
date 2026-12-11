@@ -5,7 +5,7 @@ What I left out or left rough, and why. The time went first to the bet and its r
 ## Not checked
 
 - **Cheap phones.** One real phone was measured, a mid-range Android (Moto G84): 60 frames per second, the first flip possible at 1.96 s on the network of the brief, and no heat in ten minutes of play ([PERFORMANCE.md](PERFORMANCE.md)). I do not know how a cheap graphics card handles the coin.
-- **iPhone and Safari.** The sound and the full-screen layout follow what Safari asks for, but nobody has seen them there.
+- **iPhone and Safari.** The sound and the full-screen layout follow what Safari asks for, but nobody has seen them there. On an iPhone with the ring switch on silent, the Web Audio API is silent too, so many players there will hear nothing. That is how Safari treats a page, and I left it.
 - **People.** Nobody who does not know how it works has played it.
 
 ## Left out on purpose

@@ -174,11 +174,13 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 
 **Tried and left out:** putting the styles inside the HTML. In a light test build of Chrome the loading screen came 0.3 s sooner, but the full Chrome showed nothing sooner: its first paint is at about 1.2 s with or without them, so it waits for something else.
 
-**The sounds are the second step:** 498 KB of recordings, more than twice the first load, asked for when the bar is full. The first flip does not need them, and a page cannot make a sound before the player's first tap anyway.
+**It ends in a Play button,** where the bar was, at the moment the first flip could be made and not one later, so it adds nothing to the wait. A browser lets a page make sound only after a tap, and this tap is the one: the ground is heard from the moment the game shows, not from the first flip. The button has the focus, so Enter works too. A reload in the middle of a flip shows that flip again only after Play, or it would happen behind the loading screen.
+
+**The sounds are the second step:** 498 KB of recordings, more than twice the first load, asked for when the bar is full. The first flip does not need them. On a slow network, a player who taps Play and Flip at once may not hear the first coin leave the thumb; I accepted that rather than make the load longer.
 
 ### 13. It sounds like a football ground, and the sounds are recordings
 
-**Decided:** the crowd is always there, low and without its highs, so that it covers nothing. While the coin is in the air it holds its breath. A win is a goal: the stands shout it and the coins of the payout count. A loss is the "uhhh" of a near miss. After three wins in a row the stands sing, and only the singing is heard until the streak ends and the crowd comes back. The switches and the coins of the payout come from slot games I made some years ago, and the referee's whistle comes with every alert.
+**Decided:** from the tap on Play, the crowd is always there, low and without its highs, so that it covers nothing. While the coin is in the air it holds its breath. A win is a goal: the stands shout it and the coins of the payout count. A loss is the "uhhh" of a near miss. After three wins in a row the stands sing, and only the singing is heard until the streak ends and the crowd comes back. The switches and the coins of the payout come from slot games I made some years ago, and the referee's whistle comes with every alert.
 
 **Why recordings:** the first version made its sounds with code, out of tones and noise. I did not like them, and I was not sure they would sound the same on every phone and every browser. It is also work the phone does not need to do: with a recording, it only has to read it.
 
@@ -188,7 +190,8 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 - Each file is decoded once, after the game can be played. Playing it is one node, never work in the frame of a win or a bounce.
 - The result comes in at once, and the held breath fades out under it, so there is never a silence between them.
 - The goal has three recordings, the "uhhh" two and the coin leaving the thumb three, never the same one twice in a row, with a small change of pitch. The "uhhh" happens half of the time and must not get tiring.
-- The crowd is low-passed at 8 kHz, gently, inside the file itself, so the phone filters nothing. The coins of the payout are as loud as they can be and the goal a little under full, or the shout buries them.
+- Every layer of the crowd under the game (the crowd, the held breath, the chant) is low-passed at 8 kHz, gently, inside the file itself, so the phone filters nothing. The goal and the "uhhh" keep their highs: they are the answer, and they must cut through.
+- The coins of the payout are as loud as they can be and the goal a little under full, or the shout buries them. The held breath is only about 6 dB over the crowd, and the "uhhh" is under the goal: a loss happens half of the time and must not sound bigger than a win.
 - AAC in .m4a, in mono, because every phone and every browser decodes it.
 
 **How I chose them:** from Freesound, with licenses that let a game use them (they are in the README). The tool cannot hear, so it cut forty candidates where their loudness said the roar or the groan was, and made a page to listen to them, with a button that played a whole flip. I chose by ear, twice: on that page, and then again in the game. The best "uhhh" and the chant come from a recording I found myself.
@@ -200,6 +203,7 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 - **The crowd going down under the goal.** There was a hole before the shout.
 - **The chant over the crowd.** With a whole stadium singing, the crowd under it was only noise. (With the first chant, drums alone, it was the other way round: without the crowd it sounded empty.)
 - **The crowd at full range and higher.** It covered the coin and the buttons.
+- **A held breath 11 dB over the crowd, and the "uhhh" at full.** Every flip sounded as if the crowd got louder, and a loss was louder than a win.
 
 **Would revisit:** a chant that rewards a streak can push a player to keep going. With real money I would look at it with whoever cares for responsible gaming.
 

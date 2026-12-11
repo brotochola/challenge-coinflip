@@ -173,6 +173,8 @@ html { font-size: clamp(16px, min(4.1vw, 1.9vh), 24px); }
 @keyframes loading-script { from { transform: scaleX(0.02); } to { transform: scaleX(0.68); } }
 /* The space is there from the start, so nothing moves when there is something to say. */
 .loading-text { min-height: 1.25rem; color: #d3cee4; }
+/* Where the bar was, as wide as it, once the game is ready. */
+.loading-start { width: min(16rem, 70vw); pointer-events: auto; }
 
 .game { transition: opacity 0.2s 0.15s; }
 .is-loading .game { opacity: 0; pointer-events: none; }

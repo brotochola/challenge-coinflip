@@ -1,6 +1,7 @@
 /**
  * Measures the load of a built game the way PERFORMANCE.md describes: a phone-sized Chrome on the network
- * of the brief, with an empty cache, from opening the page to a Flip button that works.
+ * of the brief, with an empty cache, from opening the page to the Play button that ends the loading screen.
+ * It appears at the moment the first flip could be made, and it is the first `.main-button` in the page.
  *
  *   pnpm build:game && pnpm measure                 game/dist, 6 cold loads
  *   pnpm measure --vs <dir>                         against another build, taking turns

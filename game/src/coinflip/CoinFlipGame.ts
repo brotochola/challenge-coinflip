@@ -13,10 +13,13 @@ import tailsImage from './art/coin-tails.webp';
 
 /** How loud each layer of the crowd is, from 0 to 1. The crowd is low, so that it covers nothing. */
 const CROWD_VOLUME = 0.2;
-const TENSION_VOLUME = 0.55;
+/** About 6 dB over the crowd: the ground holds its breath, it does not shout. */
+const TENSION_VOLUME = 0.3;
 const CHANT_VOLUME = 0.5;
 /** A little under full, so that the coins of the payout are heard through the shout. */
 const GOAL_VOLUME = 0.7;
+/** Under the goal: a loss happens half of the time, and must not sound bigger than a win. */
+const MISS_VOLUME = 0.5;
 /** Wins in a row before the stands start to sing. */
 const WINS_TO_SING = 3;
 /** In turbo the next throw comes soon: the goal is cut short instead of being buried by it. */
@@ -111,7 +114,7 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
         this._crowd.fadeTo(0, 3);
       }
     } else {
-      this.sounds.play('miss');
+      this.sounds.play('miss', { gain: MISS_VOLUME });
       if (this._winsInARow >= WINS_TO_SING) {
         this._chant.fadeTo(0, 2.5);
         this._crowd.fadeTo(CROWD_VOLUME, 2.5);

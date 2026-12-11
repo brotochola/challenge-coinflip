@@ -239,9 +239,26 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 
 Nothing in the client stops them. Nothing in the client needs to.
 
+### 15. Autoplay stops before anything the player did not agree to
+
+**Decided:** Auto, next to Flip, plays ordinary rounds one after another with the side and the bet on the screen: 10, 25, 50 or 100 flips, or no end, and if the player wants, a loss limit of 5, 10 or 25 bets. While it runs the side and the bet are locked, and Flip shows the count and stops it. It stops:
+
+- when it has played its flips;
+- before a bet that could take the loss past the limit. The loss counts from the balance when it started, so a win gives room back;
+- before a bet the balance does not cover;
+- at a multiplier other than the one on the screen when it started, and when the server applied another one to a bet;
+- at any alert, when the connection drops, and when the game goes out of sight;
+- when the player presses Stop. The coin in the air still lands.
+
+A reload turns it off. A short message says why it stopped, unless an alert already says it.
+
+**Why:** each of those is something the player has to see before the next bet. A round of autoplay is an ordinary round: the same quote, the same ack once the coin is in front of the player, the same history. So the recovery needed nothing new. After each result it waits, 0.9 s after a loss and 1.9 s after a win (less in turbo), so that every result is seen, the coins of the payout included.
+
+**Would revisit with real money:** limits set by the operator, a loss limit that cannot be skipped, and whether it should exist at all. The UK banned it for online slots in 2021.
+
 ## Architecture
 
-### 15. One base class for what games share, and borders that a test protects
+### 16. One base class for what games share, and borders that a test protects
 
 **Decided:** `Game` has the bet from start to end: connecting, quotes, the round, recovery, alerts, balance, turbo and sound. The coin game extends it and writes what is its own: the side picker, the scene, the texts and how a round is presented.
 
@@ -255,7 +272,7 @@ Nothing in the client stops them. Nothing in the client needs to.
 
 ## Working method
 
-### 16. What I tested, what I did not, and what I am least sure about
+### 17. What I tested, what I did not, and what I am least sure about
 
 **Tested:** the recovery code, against the real mock server and not an imitation, because the surprises were in the server. The longest test plays 300 bets with every fault turned up, 3% of the messages lost and random reloads. At the end the balance has to match, and every round has to be shown once. I also broke the code on purpose in twelve ways to check that a test fails for each one. The coin has its own tests, because "it lands on the right side" can be checked with sums.
 

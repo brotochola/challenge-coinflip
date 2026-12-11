@@ -121,3 +121,12 @@ Each entry says what I asked, what came back, and whether I kept it, changed it 
   - The tool reported that putting the styles inside the HTML brought the first paint from 0.72 s to 0.41 s. That came from a light test build of Chrome. Measured again in the full Chrome it changed nothing, so it was taken out and written down as tried.
   - Its first comparison had two loads of 3.3 s. They were not a bug: its script had started the server with the faults on, and a quote was held 2 s on purpose.
 - **Kept:** each change measured against the version before it, taking turns, and left out when it did not clearly win.
+
+## 17. Coins for the payout, and autoplay
+
+- **Asked:** ideas first, no code: when you win, coins flying to the balance, which goes up little by little and grows a bit with each coin, and white bits or more confetti.
+- **Got:** where the coins could come from (the payout, the coin, a fountain), how they could fly, paper falling from the top during a streak, and a warning: decision 8 said that the balance jumps, because a balance that counts would show amounts the server never sent. Its way round it: the coins leave at once, and the number only moves towards the balance the server sends.
+- **Corrected:** it is not a new balance. If we had 100 and won 90, the coins take it from 100 to 190, and they leave only after the server answers. Decision 8 now says that both counts move towards a number we already have. Paper only during a streak, and the sounds as they were.
+- **Changed by the tool itself:** in its own film of a win on a phone-sized screen the coins were 22 px and got lost over the gold of the win. It made them bigger, with a dark shadow instead of a glow.
+- **Asked:** whether we had automatic bets, as many slots do. Another session had left them out on purpose that same day. The tool told me why, the plan it would follow, and what in the documents would have to change.
+- **Kept:** Auto next to Flip, and every stop in [decision 15](DECISIONS.md). Checked in a muted Chrome at three sizes: 10 flips that end with a message, and a run with no end stopped by hand while the coin was in the air.

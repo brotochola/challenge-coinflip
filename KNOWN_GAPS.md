@@ -12,7 +12,6 @@ What I left out or left rough, and why. The time went first to the bet and its r
 
 - **Real money.** There is no login, no currency and no limit. [Entry 14 of the decision log](DECISIONS.md) lists what is missing, and most of it belongs to the server.
 - **A second game.** The border between framework and game is protected by a test, but only a second game will show whether it is in the right place.
-- **Automatic bets.** With real money, a mode that bets on its own needs limits (how many flips, how much can be lost) and has to stop at every change of multiplier, error or reconnection, because the player must see them. Some regulators ban it: the UK's, for online slots, since 2021. It would bring many edge cases and say nothing new about the client.
 - **Statistics.** They say nothing new about the client.
 - **Other languages.** Every text is in one file for each game, so translating is possible. Formats for money are fixed.
 - **Hosting.** The server keeps its sessions in memory and is made for one machine, so the game runs locally.

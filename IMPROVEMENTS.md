@@ -11,6 +11,8 @@ What was improved after the first complete version, and what is still open. The 
 | Decision 7 said that repeating a bet with no answer "can charge twice" | Wrong for this server | Corrected: while a round is open, a new bet gets `ROUND_OPEN` |
 | The load numbers came only from Chrome, which does not slow down a WebSocket | 1.5 s written down | Measured on a real Moto G84 as well: 1.96 s |
 | A history of the flips | None: the server has none to ask for | The last 50 flips of each player, kept on the phone: a strip of the newest results by the balance, and the list on a tap ([DECISIONS 5](DECISIONS.md)) |
+| The payout reaching the balance | The balance jumped to the new number | Once the server answers the ack, coins fly from the payout to the balance, which walks from the old number to the new one; white paper falls during a streak ([DECISIONS 8](DECISIONS.md)) |
+| Automatic bets | Left out on purpose | Auto, next to Flip: a number of flips or no end, an optional loss limit, and a stop before anything the player did not agree to ([DECISIONS 15](DECISIONS.md)) |
 | Escape and the keyboard | Only a tap on the stage hurried the flip | Escape does it too. Space and Enter stay with the focused button |
 | A tool to measure the load | Scripts kept outside the repo | `pnpm measure`: the network of the brief on the files and on the socket, and two builds taking turns |
 | What the server does and the brief does not say | A list in the AI log | A table in ARCHITECTURE.md, each behaviour with what the client does about it |

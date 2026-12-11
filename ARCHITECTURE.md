@@ -9,9 +9,9 @@ flowchart TB
   subgraph framework["framework/ · the same for every game"]
     direction TB
     net["net/<br/>ServerConnection: socket, request ids, ping, reconnection<br/>protocol: checks every message"]
-    round["round/<br/>RoundFlow: one bet, from the tap to the settled balance<br/>QuoteKeeper: a valid quote for the bet on screen"]
+    round["round/<br/>RoundFlow: one bet, from the tap to the settled balance<br/>QuoteKeeper: a valid quote for the bet on screen<br/>AutoPlay: whether the next automatic bet may go"]
     game["Game<br/>puts the parts together and tells the player what is going on"]
-    ui["ui/ and audio/<br/>balance, bet, quote, history, alerts, loading, sound"]
+    ui["ui/ and audio/<br/>balance, bet, quote, history, autoplay, alerts, loading, sound"]
   end
 
   subgraph coinflip["coinflip/ · only this game"]

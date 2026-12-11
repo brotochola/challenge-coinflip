@@ -47,6 +47,7 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
     stage.prepend(this._coin.root);
     this._coin.start();
     this._coin.on('camera', (pixels) => this.lookUp(pixels));
+    for (const sound of [flick, land, win, lose]) this.sounds.prepare(sound);
     this._coin.on('hit', (strength) => {
       this.sounds.play(land, strength);
       vibrate(strength);

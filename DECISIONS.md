@@ -17,6 +17,8 @@ One entry per choice that mattered: what I decided, what else was on the table, 
 | three.js | 2.6 s | 142 KB | Looked right. With a slow processor, one load went over the 3 s limit. |
 | **OGL** | 1.6 s, and 1.5 s today | 32 KB | Same picture as three.js. |
 
+These times are from the PC, where Chrome slows down the files but not the WebSocket. They compare the libraries with each other. On a real phone, with the socket slowed too, the first flip is possible at 1.96 s today.
+
 **Why:** the coin is the whole game, so it deserves real light. But the brief puts a limit on the first load, and three.js spent most of it on things we do not use.
 
 **What I gave up:** OGL has no materials. The metal, the reflections and the shadow are about 230 lines of shader that somebody has to understand. Its last release is from January 2025, so I treat it as code we may end up owning: it is small enough for that.
@@ -159,7 +161,7 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 
 ### 12. What loads before the first flip
 
-**Decided:** the page waits for what the first flip needs and for nothing else: the script, the relief of the coin, the connection and the first quote. On a real Moto G84, on the network of the brief, it takes 1.96 s, and the whole first load is 191 KB in 9 files.
+**Decided:** the page waits for what the first flip needs and for nothing else: the script, the relief of the coin, the connection and the first quote. On a real Moto G84, on the network of the brief, it takes 1.96 s, and the whole first load is 193 KB in 8 files.
 
 **How:**
 

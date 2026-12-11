@@ -19,7 +19,7 @@ On the Wi-Fi as it is, the first flip is possible in 0.3 to 0.75 s.
 
 The PC gave 1.5 s before, with Chrome slowing down the network. Chrome slows down files but not a WebSocket, so that server answered at once. On the phone, with the 150 ms on the socket too, it was 2.35 s. The script arrived at about 1.4 s, and most of what came after it was trips to the server: open the socket, `welcome`, the first quote. Now the HTML opens the socket before the script arrives, and that took the first flip to 1.96 s. Every load of the new version was faster than every load of the old one.
 
-**First load: 193 KB in 9 files.**
+**First load: 193 KB in 8 files.** The styles are inside the HTML.
 
 | | KB |
 |---|---|
@@ -80,6 +80,7 @@ There are 16.7 ms for each frame. In each flip, between one and three frames arr
 | The relief of each side was a picture in colour. | Joined them in one grey picture, because a relief only has heights. The light of a win, which was also a picture, is now drawn by code. That took 47 KB off, and the first flip was at 1.6 s. |
 | The browser found out about the relief and the fonts only when the script and the styles had arrived. | Asked for them in the HTML. It saved 0.15 s. |
 | A first try of both 3D versions took about 10 s. | It was the development server, with hundreds of files. Since then, only the built game is measured. |
+| On the PC, the loading screen waited for one more file, the stylesheet, before it was painted: first paint at 0.72 s. | The styles go inside the HTML when the game is built (`game/vite.config.ts`). 0.72 → 0.41 s on the PC, 6 loads of each version taking turns. Not measured on the phone yet, where the first paint was 1.1 s before this change. |
 | On the phone, the first flip was possible at 2.35 s, and after the script arrived most of the time was trips to the server. | The HTML opens the socket as soon as it is read, and the code takes it when it arrives (`earlySocket.ts`). 2.35 → 1.96 s. |
 | On a win, the phone spent about 50 ms making sixty confetti elements with an animation each, and then the graphics card had sixty layers to paint. | One canvas, made with the game and empty until a win, with the same throw. I also thought of making the sixty elements in advance and only showing them: that saves the 50 ms, but not the sixty layers. |
 | Then about 10 ms went to making the win sound: 36 oscillators in the frame where the win appears, and six more on every bounce. | Each sound is played once into an `OfflineAudioContext` when the scene loads, and from then on that recording is played: one node instead of dozens. Since then the sounds are real recordings, and the rule is the same: each file is decoded once, after the game can be played, and playing it is one node. |

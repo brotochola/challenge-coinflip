@@ -15,7 +15,7 @@ The brief asks for a game that can be played in under 3 s on 1.6 Mbps down, 750 
 | The socket opens from the HTML, before the script arrives | 2.35 s to the first flip | **1.96 s** | Moto G84 |
 | The styles of the first screen go inside the HTML when the game is built | 0.72 s to the first paint | **0.41 s** | PC |
 
-First load today: 191 KB in 8 files (9 before the styles went inside the HTML). The sounds are downloaded after the game can be played.
+First load today: 193 KB in 8 files (9 before the styles went inside the HTML). The sounds are downloaded after the game can be played.
 
 ## Tried and left out
 

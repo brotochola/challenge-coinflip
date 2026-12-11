@@ -33,6 +33,8 @@ pnpm play
 | [DECISIONS.md](DECISIONS.md) | What I chose, against what, and why |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the code is divided, and what a second game would reuse |
 | [PERFORMANCE.md](PERFORMANCE.md) | What I measured and what changed because of it |
+| [LOAD_PLAN.md](LOAD_PLAN.md) | Each step of the load with its numbers, and what was tried and left out |
+| [IMPROVEMENTS.md](IMPROVEMENTS.md) | What was improved after the first complete version, and what is still open |
 | [KNOWN_GAPS.md](KNOWN_GAPS.md) | What is missing or rough |
 | [AI_LOG.md](AI_LOG.md) | How I worked with an AI tool |
 

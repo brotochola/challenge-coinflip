@@ -6,8 +6,11 @@ import type { Round, RoundGuard } from './net/protocol.ts';
 import { QuoteKeeper } from './round/QuoteKeeper.ts';
 import { RoundFlow } from './round/RoundFlow.ts';
 import type { FlowState, PlayOutcome } from './round/RoundFlow.ts';
+import { AutoPlay } from './round/AutoPlay.ts';
+import type { AutoSettings } from './round/AutoPlay.ts';
 import type { GameTexts } from './GameTexts.ts';
 import { AlertDialog } from './ui/AlertDialog.ts';
+import { AutoDialog } from './ui/AutoDialog.ts';
 import { BalancePanel } from './ui/BalancePanel.ts';
 import { BetSelector } from './ui/BetSelector.ts';
 import type { BetOptions } from './ui/BetSelector.ts';
@@ -19,6 +22,7 @@ import { QuotePanel } from './ui/QuotePanel.ts';
 import { ResultPanel } from './ui/ResultPanel.ts';
 import { RoundHistory } from './ui/RoundHistory.ts';
 import { ToggleButton } from './ui/ToggleButton.ts';
+import { createNode } from './ui/UIElement.ts';
 import { soundIcon, turboIcon } from './ui/icons.ts';
 import { SoundPlayer } from './audio/SoundPlayer.ts';
 import type { SoundFiles } from './audio/SoundPlayer.ts';
@@ -30,6 +34,10 @@ import { RoundLog } from './RoundLog.ts';
 const SLOW_AFTER_MS = 3_000;
 const VERY_SLOW_AFTER_MS = 10_000;
 const TOAST_MS = 3_500;
+/** Autoplay's pause after each result, long enough to see it: a win waits for the coins of its payout. */
+const AUTO_PAUSE_MS = { win: 1_900, loss: 900, turboWin: 900, turboLoss: 350 };
+/** Between rounds the next quote may still be on its way. Longer than this, and something is wrong. */
+const AUTO_QUOTE_WAIT_MS = 5_000;
 
 export type GameOptions<TRound extends Round> = {
   /** The server's name for the game: the last part of the socket's address. */
@@ -45,6 +53,7 @@ export type GameOptions<TRound extends Round> = {
 };
 
 const find = (selector: string): HTMLElement => document.querySelector<HTMLElement>(selector)!;
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * Everything a bet-and-watch game shares: connecting, betting, recovering, and telling the player
@@ -64,6 +73,10 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   private readonly _betSelector: BetSelector;
   private readonly _quotePanel: QuotePanel;
   private readonly _playButton: Button;
+  private readonly _autoButton: Button;
+  private readonly _autoDialog: AutoDialog;
+  private readonly _autoPlay = new AutoPlay();
+  private _autoRun = 0;
   private readonly _turboButton: ToggleButton;
   private readonly _soundButton: ToggleButton;
   private readonly _preferences = new Preferences();
@@ -110,6 +123,8 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     this._betSelector = new BetSelector({ ...bet, label: texts.bet });
     this._quotePanel = new QuotePanel({ multiplier: texts.multiplier, win: texts.potentialWin });
     this._playButton = new Button('main-button', texts.play);
+    this._autoButton = new Button('auto-button', texts.auto.button);
+    this._autoDialog = new AutoDialog(texts.auto);
     this._turboButton = new ToggleButton(texts.turbo, turboIcon, this._preferences.get('turbo', false));
     this._soundButton = new ToggleButton(texts.sound, soundIcon, this.sounds.isOn);
   }
@@ -145,10 +160,10 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
       ...this.createControls(),
       this._betSelector.root,
       this._quotePanel.root,
-      this._playButton.root,
+      createNode('div', { class: 'play-row' }, [this._autoButton.root, this._playButton.root]),
     );
     find('#stage').append(this._hint.root, this._result.root, this._banner.root, this._toast.root);
-    document.body.append(this._payoutCoins.root, this._history.panel, this._alert.root);
+    document.body.append(this._payoutCoins.root, this._history.panel, this._autoDialog.root, this._alert.root);
     this._refreshControls();
 
     const sceneReady = this._startScene();
@@ -186,8 +201,16 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
 
   private _listen(sceneReady: Promise<void>): void {
     this._playButton.on('press', () => {
-      if (this._isBroke) this._connection.startOver();
+      // While autoplay runs, this button is the way to stop it. The round in the air still lands.
+      if (this._autoPlay.isRunning) this._autoPlay.stop('player');
+      else if (this._isBroke) this._connection.startOver();
       else void this._play();
+    });
+    this._autoButton.on('press', () => this._autoDialog.show(this._betSelector.bet));
+    this._autoDialog.on('start', (settings) => this._startAuto(settings));
+    this._autoPlay.on('change', () => this._refreshControls());
+    this._autoPlay.on('stop', (reason) => {
+      if (reason !== 'player' && reason !== 'told') this._say(this._texts.auto.stopped[reason]);
     });
     this._turboButton.on('change', (on) => {
       this._preferences.set('turbo', on);
@@ -229,7 +252,11 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
 
     // The moments when a phone's connection has probably died without saying so.
     window.addEventListener('online', () => this._connection.checkNow());
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) this._connection.checkNow(); });
+    document.addEventListener('visibilitychange', () => {
+      // Nobody would see the results: autoplay is for a player who is watching.
+      if (document.hidden) this._autoPlay.stop('hidden');
+      else this._connection.checkNow();
+    });
   }
 
   /** Not even the lowest bet. With real money this is where a deposit would go; the mock server only has new sessions. */
@@ -237,20 +264,61 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     return this._flow.balance < this._lowestBet;
   }
 
-  private async _play(): Promise<void> {
-    if (!this._sceneReady || !this._flow.canPlay) return;
+  /** One round, from the tap to its settled result. Returns it, or null if there was none to show. */
+  private async _play(): Promise<TRound | null> {
+    if (!this._sceneReady || !this._flow.canPlay) return null;
     this._launch();
     const outcome = await this._flow.play(this.currentChoice());
     if (outcome.kind !== 'round') {
       await this.cancelLaunch();
       this._explain(outcome);
-      return;
+      return null;
     }
     const { round, quotedMultiplier } = outcome;
     if (round.multiplier !== quotedMultiplier) {
+      this._autoPlay.stop('told');
       this._say(this._texts.multiplierApplied(round.multiplier, quotedMultiplier));
     }
     await this._show(round);
+    return round;
+  }
+
+  private _startAuto(settings: AutoSettings): void {
+    const quote = this._quotes.current;
+    if (!this._sceneReady || !this._flow.canPlay || quote === null) return;
+    this._autoPlay.start(settings, { balance: this._flow.balance, multiplier: quote.multiplier });
+    this._autoRun += 1;
+    void this._runAuto(this._autoRun);
+  }
+
+  /**
+   * Ordinary rounds, one after another with a pause to see each result, until autoplay stops. `run`
+   * tells an old loop, still in the pause after a Stop, from the one of a new autoplay.
+   */
+  private async _runAuto(run: number): Promise<void> {
+    const isOn = () => this._autoPlay.isRunning && run === this._autoRun;
+    while (isOn()) {
+      const canPlay = await this._untilCanPlay(isOn);
+      if (!isOn()) return;
+      if (!canPlay) return this._autoPlay.stop('connection');
+      const next = { balance: this._flow.balance, bet: this._betSelector.bet, multiplier: this._quotes.current!.multiplier };
+      if (!this._autoPlay.next(next)) return;
+      const round = await this._play();
+      // No round means an alert, which says why.
+      if (round === null) return this._autoPlay.stop('told');
+      const won = round.payout > 0;
+      await wait(this.turbo ? (won ? AUTO_PAUSE_MS.turboWin : AUTO_PAUSE_MS.turboLoss) : won ? AUTO_PAUSE_MS.win : AUTO_PAUSE_MS.loss);
+    }
+  }
+
+  /** True once a round can go; false if `isOn` turns false, or the wait gets too long. */
+  private async _untilCanPlay(isOn: () => boolean): Promise<boolean> {
+    for (let waited = 0; waited < AUTO_QUOTE_WAIT_MS; waited += 100) {
+      if (!isOn()) return false;
+      if (this._flow.canPlay) return true;
+      await wait(100);
+    }
+    return this._flow.canPlay;
   }
 
   private _hurry(): void {
@@ -322,6 +390,8 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
   }
 
   private _ask(alert: Parameters<AlertDialog['show']>[0]): void {
+    // Anything the player has to read stops autoplay: the alert says why.
+    this._autoPlay.stop('told');
     this.sounds.play('alert');
     this._alert.show(alert);
   }
@@ -340,6 +410,8 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
       this._ask({ title, text, actions: [{ label: takeOver, onPress: () => this._connection.takeOver() }] });
     }
     if (status === 'rejected') this._tell('rejected', () => location.reload());
+    // After the alerts, which already stopped it and say why.
+    if (status !== 'ready') this._autoPlay.stop('connection');
     this._refreshControls();
   }
 
@@ -365,9 +437,11 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     this._loading.progress = loaded.filter(Boolean).length / loaded.length;
     // Only now, so that the sounds never share the network with what the first bet needs.
     if (loaded.every(Boolean)) void this.sounds.load(this._soundFiles);
+    const auto = this._autoPlay.isRunning;
     this._betSelector.max = balance;
-    this._betSelector.enabled = resting;
-    this.setControlsEnabled(resting);
+    // Autoplay plays with what was chosen when it started. Changing it means stopping it first.
+    this._betSelector.enabled = resting && !auto;
+    this.setControlsEnabled(resting && !auto);
     const affordable = this._betSelector.bet <= balance;
     const ready = this._sceneReady && canPlay && affordable;
     const canRefill = resting && this._isBroke && this._connection.status === 'ready';
@@ -376,6 +450,13 @@ export abstract class Game<TRound extends Round, TChoice extends Record<string, 
     if (state === 'connecting' || (resting && affordable)) this._playButton.label = this._texts.play;
     else if (!resting) this._playButton.label = this._texts.playing;
     else this._playButton.label = this._isBroke ? this._texts.refill : this._texts.balanceTooLow;
+    this._autoButton.enabled = ready && !auto;
+    if (auto) {
+      this._playButton.enabled = true;
+      this._playButton.waiting = false;
+      this._playButton.label = this._texts.auto.stop(this._autoPlay.played, this._autoPlay.rounds);
+    }
+    this._playButton.root.classList.toggle('is-stop', auto);
     if (ready && !this._hasPlayed) this._hint.show(this._texts.hint);
     else this._hint.hide();
     // During a round the panel keeps the numbers the player bet with.

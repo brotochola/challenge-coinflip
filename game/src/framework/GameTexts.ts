@@ -1,3 +1,6 @@
+import type { AutoStop } from './round/AutoPlay.ts';
+import type { AutoTexts } from './ui/AutoDialog.ts';
+
 type Notice = { title: string; text: string; close: string };
 
 /** Every text the framework shows. Each game provides its own, so translating one is changing one file. */
@@ -17,6 +20,12 @@ export type GameTexts = {
   lost: string;
   turbo: string;
   sound: string;
+  /** Autoplay: its button, its dialog, the main button while it runs, and why it stopped. */
+  auto: AutoTexts & {
+    button: string;
+    stop(played: number, rounds: number | null): string;
+    stopped: Record<Exclude<AutoStop, 'player' | 'told'>, string>;
+  };
   /** On the loading screen, when the server does not answer at the first try. */
   connecting: string;
   reconnecting: string;

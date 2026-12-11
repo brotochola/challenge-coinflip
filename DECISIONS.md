@@ -62,9 +62,9 @@ These times are from the PC, where Chrome slows down the files but not the WebSo
 
 **The multiplier** is never worked out. The one on screen is the server's last quote. The potential win is bet × quote, and it is only a preview. After the flip, what is shown is `round.payout`.
 
-### 5. After a reload the server is asked, and the browser remembers nothing about money
+### 5. After a reload the server is asked, and nothing the browser keeps is trusted
 
-**Decided:** the browser stores the player's id, the session id, and whether turbo and sound are on. Never a balance, a quote or a round.
+**Decided:** the browser stores the player's id, the session id, whether turbo and sound are on, and the history of flips. Never a balance or a quote, and nothing it stores is read to decide anything about money.
 
 **A drop or a reload in the middle of a flip:**
 
@@ -81,6 +81,8 @@ If the socket drops but the page stays, the coin just keeps spinning until step 
 - **Replies to the previous page.** Each page load puts a random prefix in its request ids, so an old reply cannot be taken for a new one.
 - **The phone's clock.** Quotes are renewed 20 s after they arrive, and not when `expiresAt` says.
 - **Messages with the wrong shape.** They count as messages that never arrived.
+
+**The history of flips is kept, only to be looked at.** A strip next to the balance shows the last results, and a tap opens the list: what came out, the bet, the multiplier the server applied and the payout. The server has no message for a history, so the client keeps the rounds it received: the last 50 of each player, as the server sent them, on this phone. A round goes in only when its coin has landed, or the strip would tell the result while the coin is in the air, and only once, also when a reload shows it again. Read back, each one goes through the same check as a message, and nothing but the list reads them. The list says "On this phone": flips made somewhere else are not in it. With real money the history would come from the server (entry 14).
 
 ### 6. A failed bet is tried again once, and then the player decides
 
@@ -217,6 +219,7 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 - An id for each bet that is accepted only once (entry 7).
 - Pay when the round is decided, and not when the client acknowledges it.
 - Limits: how often, how much, and from where. Records that can be audited.
+- A history of each player's rounds. The client only has what one phone saw.
 
 **On the client:**
 
@@ -224,6 +227,7 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 - Only `wss`, and a content policy that forbids scripts from other places.
 - Amounts as whole cents or text, not as decimals.
 - Reports of errors and of rounds that were recovered, to find problems before the players do.
+- The history out of the phone's storage, or cleared when the player logs out: on a shared phone, the next person sees the bets.
 
 **What would someone with DevTools try first?**
 
@@ -231,6 +235,7 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 - **Send `place_round` by hand** with another multiplier, a negative bet or more than they have. The multiplier is not in the message at all, and the server refuses the rest.
 - **Reload when the coin is about to land on the wrong side.** The round was decided before the coin went up, and it comes back with the same result.
 - **Read the result in the socket before the coin lands.** They can, and it is of no use: the bet is already placed.
+- **Edit the history in the browser's storage.** It changes their list and nothing else.
 
 Nothing in the client stops them. Nothing in the client needs to.
 

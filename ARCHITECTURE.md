@@ -11,7 +11,7 @@ flowchart TB
     net["net/<br/>ServerConnection: socket, request ids, ping, reconnection<br/>protocol: checks every message"]
     round["round/<br/>RoundFlow: one bet, from the tap to the settled balance<br/>QuoteKeeper: a valid quote for the bet on screen"]
     game["Game<br/>puts the parts together and tells the player what is going on"]
-    ui["ui/ and audio/<br/>balance, bet, quote, alerts, loading, sound"]
+    ui["ui/ and audio/<br/>balance, bet, quote, history, alerts, loading, sound"]
   end
 
   subgraph coinflip["coinflip/ · only this game"]
@@ -37,7 +37,7 @@ Results come in through `ServerConnection`, one message at a time, and a message
 
 In the other direction, the screen only says what the player did. `Game` sends the bet, the side and the id of the quote.
 
-The balance, the multiplier and the payout are always the last number the server sent. The browser stores the player's id, the session id, and the turbo and sound switches.
+The balance, the multiplier and the payout are always the last number the server sent. The browser stores the player's id, the session id, the turbo and sound switches, and the last 50 rounds for the history. Only the history's list reads them back, after the same check as a message.
 
 ### What the server does that the brief does not say
 
@@ -74,7 +74,7 @@ The coin goes up in `requesting` and stays there. `recovering` means "there was 
 | Its scene, drawn with whatever it wants | `Coin.ts` and the files that move it and draw it |
 | A class that extends `Game`: `createControls`, `createScene`, `currentChoice`, `launch`, `hurry`, `present`, `celebrate`, `cancelLaunch` and two small ones | `CoinFlipGame.ts`, 88 lines |
 
-It gets the rest for free: connection, quotes, retries, recovery, balance, bet selector, alerts, turbo, sound and loading screen.
+It gets the rest for free: connection, quotes, retries, recovery, balance, bet selector, history, alerts, turbo, sound and loading screen.
 
 A game that does not go "bet, wait, result", such as crash, can skip `Game` and use the connection and the quotes on their own.
 

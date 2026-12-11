@@ -25,5 +25,5 @@ What was improved after the first complete version, and what is still open. The 
 | What | Why not |
 |---|---|
 | Checking that the payout matches the side that came out | If the server sent a round that did not add up, the game could only reconnect, and it would do it forever. It needs an error screen of its own first. |
-| A history of the flips, themes, a balance that counts up | They do not improve what the challenge looks at: the recovery, the feel and the load. |
+| A history of the flips, themes | They do not improve what the challenge looks at: the recovery, the feel and the load. |
 | WebAssembly | The load waits for the network, not the processor. |

@@ -115,9 +115,9 @@ The coin never lands when there is no result, because any side would look like o
 
 ### 8. The balance changes when the server says so, and the round closes when the player has seen it
 
-**Decided:** `ack_round` is sent when the coin is in front of the player, not when the result arrives. The balance on screen is always the last number the server sent. The payout counts up, and the balance jumps.
+**Decided:** `ack_round` is sent when the coin is in front of the player, not when the result arrives. The balance on screen always ends on the last number the server sent. The payout counts up; once the server answers the ack with the new balance, coins fly from the payout to the balance, and it walks from the old number to the new one, a share with each coin.
 
-**Why:** if the round were closed on arrival, a reload in the middle of the flip would lose it, and the player would see money appear with no explanation. The payout can count because it is an animation of a number we already have. A balance that counts up would show amounts the server never said.
+**Why:** if the round were closed on arrival, a reload in the middle of the flip would lose it, and the player would see money appear with no explanation. Both counts are animations towards a number we already have: nothing moves until the server has said it.
 
 **What it costs:** a player who leaves before the coin lands is paid when they come back, because this server pays on the acknowledgement.
 

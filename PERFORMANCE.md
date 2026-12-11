@@ -8,7 +8,9 @@ The Moto G84 is a mid-range phone. A cheap one, with a weaker graphics card, is 
 
 ## Load
 
-The network of the brief (1.6 Mbps down, 150 ms), with an empty cache. A relay on the PC applies it to the files **and to the WebSocket**. The time is from opening the page to a Flip button that works; since the loading screen ends in a Play button, it is to that button, which appears at the same moment. Each number is the middle one of eight loads. On a PC, `pnpm measure` does the same with Chrome, and `pnpm measure --vs <dir>` compares two builds.
+The network of the brief (1.6 Mbps down, 150 ms), with an empty cache. A relay on the PC applies it to the files **and to the WebSocket**. The time is from opening the page to a Flip button that works. Each number is the middle one of eight loads. On a PC, `pnpm measure` does the same with Chrome, and `pnpm measure --vs <dir>` compares two builds.
+
+The phone was measured before the loading screen ended in a Play button. That button appears when the same three things are ready that the Flip button waited for (the scene, `welcome` and the first quote), and headless Chrome showed it at 0.64 s, where Flip used to start working. On the phone it has not been measured again. `pnpm measure` now times the Play button.
 
 | Moto G84 | Before | Now |
 |---|---|---|

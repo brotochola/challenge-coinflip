@@ -21,6 +21,7 @@ What I left out or left rough, and why. The time went first to the bet and its r
 - **Without WebGL 2 the coin is simpler.** It is made of CSS, and its relief is only a picture. I have seen it by turning WebGL off in Chrome, not on a device that really has none.
 - **The coin never stops moving,** because that is when the metal looks best. On a phone it means 60 frames per second all the time the game is open, and that uses battery. In ten minutes on the Moto G84 the battery warmed only 0.2 °C, but the phone was charging, so how much battery it takes is not measured. Slowing down after a minute without a tap would fix it.
 - **The server can break the 3 seconds.** It delays some replies by 2 s on purpose. If that happens to the first message or the first quote, the loading screen stays until it arrives.
+- **On a slow network the first flip can be silent.** The sounds, 498 KB, start to load when Play appears, and at the 1.6 Mbps of the brief they need at least 2.5 s. A player who taps Play and then Flip at once sees the first flip without its sounds. I accepted that rather than make the load longer ([decision 12](DECISIONS.md)).
 - **If the script itself does not arrive,** the loading bar stops at two thirds and nobody explains why.
 - **On a very small phone (320×568)** the hint "Pick a side and tap Flip" covers the edge of the coin until the first flip.
 - **With an empty balance** the button gives play money by starting a new session. It only makes sense with this server.

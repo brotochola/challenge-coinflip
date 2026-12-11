@@ -159,12 +159,13 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 
 ### 12. What loads before the first flip
 
-**Decided:** the page waits for what the first flip needs and for nothing else: the script, the relief of the coin, the connection and the first quote. It takes 1.5 s on the network of the brief, and the whole page is 192 KB.
+**Decided:** the page waits for what the first flip needs and for nothing else: the script, the relief of the coin, the connection and the first quote. On a real Moto G84, on the network of the brief, it takes 1.96 s, and the whole first load is 191 KB in 9 files.
 
 **How:**
 
 - The loading screen is in the HTML, over the stadium, so it shows up before any script.
 - The relief and the fonts are asked for in the HTML. Before, the browser found out about them when the script and the styles had arrived. It saved 0.15 s.
+- The connection opens from the HTML, before the script arrives. On the Moto G84 that took the first flip from 2.35 s to 1.96 s.
 - Only one of the two stadiums is downloaded, portrait or landscape.
 - Nothing is downloaded for the sounds, the reflections, the confetti, the rays and the night sky, because code makes them.
 
@@ -221,7 +222,7 @@ Nothing in the client stops them. Nothing in the client needs to.
 
 **Looked at, with a script that takes captures:** 26 window sizes, the recovery cases and the load.
 
-**Not tested:** real phones, Safari, and people. There are no tests of the controls, because their errors are visible and cheap.
+**Not tested:** a cheap phone, Safari or an iPhone, and people. One real Android phone, a Moto G84, was measured: the load, the frames, and ten minutes of play with its heat. There are no tests of the controls, because their errors are visible and cheap.
 
 **Two AI proposals I rejected,** with more in the [AI log](AI_LOG.md):
 

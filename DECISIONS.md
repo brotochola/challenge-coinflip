@@ -103,7 +103,7 @@ The coin never lands when there is no result, because any side would look like o
 
 **Decided:** after 4 s without an answer, ask the server whether there is an open round.
 
-**Why that works:** the server answers in order. If the answer to the second question arrives and the first one did not, the first one is lost. If neither arrives, the connection is dead and it is time to reconnect. The limit is 4 s because the server delays some replies by 2 s on purpose.
+**Why that works:** the server answers in order. If the answer to the second question arrives and the first one did not, the first one is lost. If neither arrives, the connection is dead and it is time to reconnect. The limit is 4 s because the server delays some replies by 2 s on purpose. A dead connection is usually found sooner: while a bet waits, 1.5 s of silence sends a ping, and 3 s more with nothing arriving opens a new socket. That is 4.5 s from the bet, instead of the 8 s of the two timeouts.
 
 **Options:** repeating the bet when the time is up, or waiting forever. Repeating would not charge twice with this server: while a round is open, a new bet gets `ROUND_OPEN`. But the brief does not promise that, and after a `ROUND_OPEN` the client would have to ask for the open round anyway. Asking first gets the same answer with one message less.
 

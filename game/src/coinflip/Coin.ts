@@ -2,6 +2,7 @@ import { Quat, Vec3 } from 'ogl';
 import { isCalm } from '../framework/calm.ts';
 import { createNode, UIElement } from '../framework/ui/UIElement.ts';
 import type { Side } from './CoinRound.ts';
+import { drawRays } from './coinRays.ts';
 import { CoinScene } from './coinScene.ts';
 import { frame } from './coinView.ts';
 import type { CoinView } from './coinView.ts';
@@ -52,7 +53,8 @@ export class Coin extends UIElement<CoinEvents> {
   constructor(reliefUrl: string) {
     super(createNode('div', { class: 'coin' }));
     this._reliefUrl = reliefUrl;
-    this.root.append(createNode('div', { class: 'coin-glow' }), createNode('div', { class: 'coin-rays' }));
+    const rays = [drawRays({ color: '#b64dff', every: 40, solid: 5, soft: 5 }), drawRays({ color: '#ffd45e', every: 36, solid: 4, soft: 5 })];
+    this.root.append(createNode('div', { class: 'coin-glow' }), createNode('div', { class: 'coin-rays' }, rays));
   }
 
   /** Fails if a picture does not arrive. */

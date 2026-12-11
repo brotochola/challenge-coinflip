@@ -1,5 +1,5 @@
 import { Game } from '../framework/Game.ts';
-import { throwConfetti } from '../framework/ui/confetti.ts';
+import { Confetti } from '../framework/ui/confetti.ts';
 import { vibrate } from '../framework/vibrate.ts';
 import { Coin } from './Coin.ts';
 import { isCoinRound } from './CoinRound.ts';
@@ -17,7 +17,7 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
     tails: { label: texts.tails, image: tailsImage },
   }, 'heads');
   private readonly _coin = new Coin(reliefImage);
-  private _stage!: HTMLElement;
+  private readonly _confetti = new Confetti();
 
   constructor() {
     super({
@@ -51,7 +51,7 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
       this.sounds.play(land, strength);
       vibrate(strength);
     });
-    this._stage = stage;
+    stage.append(this._confetti.root);
   }
 
   protected launch(): void {
@@ -79,7 +79,7 @@ export class CoinFlipGame extends Game<CoinRound, { pick: Side }> {
     this._coin.react(won);
     this.sounds.play(won ? win : lose);
     this._sidePicker.outcome = won ? 'won' : 'lost';
-    if (won) throwConfetti(this._stage);
+    if (won) this._confetti.throw();
   }
 
   protected cancelLaunch(): Promise<void> {

@@ -174,13 +174,13 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 
 **Tried and left out:** putting the styles inside the HTML. In a light test build of Chrome the loading screen came 0.3 s sooner, but the full Chrome showed nothing sooner: its first paint is at about 1.2 s with or without them, so it waits for something else.
 
-**It ends in a Play button,** where the bar was, at the moment the first flip could be made and not one later, so it adds nothing to the wait. A browser lets a page make sound only after a tap, and this tap is the one: the ground is heard from the moment the game shows, not from the first flip. The button has the focus, so Enter works too. A reload in the middle of a flip shows that flip again only after Play, or it would happen behind the loading screen.
+**Tried and taken out:** a Play button where the bar was. A browser lets a page make sound only after a tap, and that tap would have let the ground be heard from the moment the game shows. It came at the moment the first flip could be made, so it added no wait, but it put one more tap between the player and the first bet. The crowd starts with the first tap instead, whatever it touches: a side, the bet or Flip.
 
-**The sounds are the second step:** 498 KB of recordings, more than twice the first load, asked for when the bar is full. The first flip does not need them. On a slow network, a player who taps Play and Flip at once may not hear the first coin leave the thumb; I accepted that rather than make the load longer.
+**The sounds are the second step:** 498 KB of recordings, more than twice the first load, asked for when the bar is full. The first flip does not need them, and a page cannot make a sound before the player's first tap anyway. On a slow network, a player who flips at once may not hear the first coin leave the thumb; I accepted that rather than make the load longer.
 
 ### 13. It sounds like a football ground, and the sounds are recordings
 
-**Decided:** from the tap on Play, the crowd is always there, low and without its highs, so that it covers nothing. While the coin is in the air it holds its breath. A win is a goal: the stands shout it and the coins of the payout count. A loss is the "uhhh" of a near miss. After three wins in a row the stands sing, and only the singing is heard until the streak ends and the crowd comes back. The switches and the coins of the payout come from slot games I made some years ago, and the referee's whistle comes with every alert.
+**Decided:** from the player's first tap, the crowd is always there, low and without its highs, so that it covers nothing. While the coin is in the air it holds its breath. A win is a goal: the stands shout it and the coins of the payout count. A loss is the "uhhh" of a near miss. After three wins in a row the stands sing, and only the singing is heard until the streak ends and the crowd comes back. The switches and the coins of the payout come from slot games I made some years ago, and the referee's whistle comes with every alert.
 
 **Why recordings:** the first version made its sounds with code, out of tones and noise. I did not like them, and I was not sure they would sound the same on every phone and every browser. It is also work the phone does not need to do: with a recording, it only has to read it.
 

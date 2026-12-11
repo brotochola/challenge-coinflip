@@ -24,7 +24,7 @@ pnpm play
 | `pnpm test:game` | The tests of the client, against the real mock server |
 | `pnpm typecheck:game` | The types |
 
-**Things to try:** reload while the coin is in the air: after Play, the same flip plays again. Open the game in two tabs. Tap the coin to hurry it, or turn turbo on. Bet everything until there is nothing left.
+**Things to try:** reload while the coin is in the air. Open the game in two tabs. Tap the coin to hurry it, or turn turbo on. Bet everything until there is nothing left.
 
 ## Read
 

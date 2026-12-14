@@ -5,6 +5,8 @@
  *   pnpm build:game && pnpm measure                 game/dist, 6 cold loads
  *   pnpm measure --vs <dir>                         against another build, taking turns
  *   pnpm measure --loads 8 --cpu 4                  more loads, a processor 4 times slower
+ *   pnpm measure --url <address>                    a deployed game: its files slowed down by Chrome, its
+ *                                                   socket over the real internet to the real server
  *   CHROME=<path to chrome> pnpm measure            another Chrome
  *
  * Chrome slows down the files but not the WebSocket, so a relay in front of the mock server adds the same
@@ -112,8 +114,22 @@ const median = (values: number[]) => {
   return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
 };
 
-const { values: options } = parseArgs({ options: { dist: { type: 'string', default: 'game/dist' }, vs: { type: 'string' }, loads: { type: 'string', default: '6' }, cpu: { type: 'string', default: '1' } } });
+const seconds = (ms: number) => (ms / 1000).toFixed(2);
+const report = (name: string, loads: Load[]) => console.log(
+  `${name}: first paint ${seconds(median(loads.map((l) => l.paint)))} s, first text ${seconds(median(loads.map((l) => l.text)))} s, first flip possible ${seconds(median(loads.map((l) => l.flip)))} s`
+  + ` (each load: ${loads.map((l) => seconds(l.flip)).join(', ')}), ${Math.round(loads[0]!.kb)} KB in ${loads[0]!.files} files`);
+
+const { values: options } = parseArgs({ options: { dist: { type: 'string', default: 'game/dist' }, vs: { type: 'string' }, loads: { type: 'string', default: '6' }, cpu: { type: 'string', default: '1' }, url: { type: 'string' } } });
 if (!existsSync(CHROME)) throw new Error(`No Chrome at ${CHROME}. Set CHROME to its path.`);
+
+if (options.url !== undefined) {
+  const loads: Load[] = [];
+  for (let round = 0; round < Number(options.loads); round += 1) {
+    loads.push(await load(`${options.url}?userId=measure-${Date.now()}-${round}`, Number(options.cpu)));
+  }
+  report(options.url, loads);
+  process.exit(0);
+}
 
 const fixture = loadFixture('fixtures/default.json');
 const server = await startServer({ fixture, seed: fixture.seed, faults: false, port: 0, log: makeLog(() => {}) });
@@ -132,11 +148,6 @@ for (let round = 0; round < Number(options.loads); round += 1) {
     results[index]!.push(await load(`${sites[index]!.resolvedUrls!.local[0]}?userId=measure-${round}-${index}`, Number(options.cpu)));
   }
 }
-const seconds = (ms: number) => (ms / 1000).toFixed(2);
-builds.forEach((build, index) => {
-  const loads = results[index]!;
-  console.log(`${build}: first paint ${seconds(median(loads.map((l) => l.paint)))} s, first text ${seconds(median(loads.map((l) => l.text)))} s, first flip possible ${seconds(median(loads.map((l) => l.flip)))} s`
-    + ` (each load: ${loads.map((l) => seconds(l.flip)).join(', ')}), ${Math.round(loads[0]!.kb)} KB in ${loads[0]!.files} files`);
-});
+builds.forEach((build, index) => report(build, results[index]!));
 await Promise.all(sites.map((site) => site.close()));
 process.exit(0);

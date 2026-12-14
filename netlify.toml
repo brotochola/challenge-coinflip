@@ -1,0 +1,13 @@
+# The game on Netlify: the built client from the CDN, and the mock server
+# (netlify/server/index.ts) for every other request, the socket included.
+
+[build]
+  command = "pnpm build:game"
+  publish = "game/dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# The mock keeps its sessions in memory, so one instance: a player always reaches it.
+[server.scale]
+  max = 1

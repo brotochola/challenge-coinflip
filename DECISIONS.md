@@ -35,8 +35,9 @@ These times are from the PC, where Chrome slows down the files but not the WebSo
 
 **With twenty games over two years and a team of five, I would:**
 
-- Choose one engine for the team, and it would probably be PixiJS. Slots, crash and scratch games are 2D with many moving pieces, and five people need shared documentation, tools and people to hire. Shaders by hand do not scale to a team.
-- Load that engine once and share it between games through the cache, so its weight is paid once and not in every game.
+- Choose one engine for each kind of game, not one for every game and not one for all: PixiJS for 2D, which is most of a casino (slots, crash, scratch cards), and OGL for 3D, as in this coin. Five people need shared documentation, tools and people to hire, so the choice is made once for the team. The framework already gives each game an empty stage, so both fit without changing it.
+- Load those engines once and share them between games through the cache, so their weight is paid once and not in every game.
+- Accept what that costs: two libraries to know instead of one. OGL has a small community and no materials, so the 3D games would share their shaders in the framework. If 3D became common, or a game needed models and physics, I would weigh three.js again: shared through the cache, its weight matters less.
 - Turn `framework/` into a package with versions, with its own tests against the mock server, so that a fix in the recovery code reaches the twenty games.
 - Add what one game does not need: translations, currencies, limits by country, error reports from real phones.
 
@@ -60,7 +61,7 @@ These times are from the PC, where Chrome slows down the files but not the WebSo
 
 **How outcome data stays out of the presentation:** `Coin` is told "land on tails" and nothing else. It does not know about bets, multipliers or wins. The random number in it only turns the coin a little when it lies on the grass, so that two falls do not look the same. And what is on the screen cannot import the connection: a test reads the imports and fails if that changes.
 
-**The multiplier** is never worked out. The one on screen is the server's last quote. The potential win is bet × quote, and it is only a preview. After the flip, what is shown is `round.payout`.
+**The multiplier:** the client never calculates it. It shows the last quote the server sent. Before a flip, the possible win is the bet times that quote, only as a preview. After the flip, the win on screen is `round.payout`, the amount the server paid, even if the quote changed in between.
 
 ### 5. After a reload the server is asked, and nothing the browser keeps is trusted
 
@@ -82,9 +83,9 @@ If the socket drops but the page stays, the coin just keeps spinning until step 
 - **The phone's clock.** Quotes are renewed 20 s after they arrive, and not when `expiresAt` says.
 - **Messages with the wrong shape.** They count as messages that never arrived.
 
-**The history of flips is kept, only to be looked at.** A strip next to the balance shows the last results, and a tap opens the list: what came out, the bet, the multiplier the server applied and the payout. The server has no message for a history, so the client keeps the rounds it received: the last 50 of each player, as the server sent them, on this phone. A round goes in only when its coin has landed, or the strip would tell the result while the coin is in the air, and only once, also when a reload shows it again. Read back, each one goes through the same check as a message, and nothing but the list reads them. The list says "On this phone": flips made somewhere else are not in it. With real money the history would come from the server (entry 14).
+**The history of flips is kept, only to be looked at.** A strip next to the balance shows the last results, and a tap opens the list: what came out, the bet, the multiplier the server applied and the payout. The server has no message for a history, so the client keeps the rounds it received: the last 50 of each player, as the server sent them, on this phone. A round goes in only when its coin has landed, or the strip would tell the result while the coin is in the air, and only once, also when a reload shows it again. Read back, each one goes through the same check as a message, and nothing but the list reads them. The list says "On this phone": flips made somewhere else are not in it. With real money the history would come from the server (entry 12).
 
-### 6. A failed bet is tried again once, and then the player decides
+### 6. A failed bet is tried again once; a missing answer is asked about, not repeated
 
 **Options:** never repeat a bet with real money, repeat until it works, or repeat once.
 
@@ -103,37 +104,31 @@ If the socket drops but the page stays, the coin just keeps spinning until step 
 
 The coin never lands when there is no result, because any side would look like one. And "you were not charged" only appears after the server confirmed that there is no round.
 
-### 7. Telling a lost reply from a slow one
+**A lost reply or a slow one:** after 4 s without an answer, the client asks the server whether there is an open round. The server answers in order: if the answer to the second question arrives and the first one did not, the first one is lost. If neither arrives, the connection is dead and it is time to reconnect. The limit is 4 s because the server delays some replies by 2 s on purpose. A dead connection is usually found sooner: while a bet waits, 1.5 s of silence sends a ping, and 3 s more with nothing arriving opens a new socket. That is 4.5 s from the bet, instead of the 8 s of the two timeouts.
 
-**Decided:** after 4 s without an answer, ask the server whether there is an open round.
-
-**Why that works:** the server answers in order. If the answer to the second question arrives and the first one did not, the first one is lost. If neither arrives, the connection is dead and it is time to reconnect. The limit is 4 s because the server delays some replies by 2 s on purpose. A dead connection is usually found sooner: while a bet waits, 1.5 s of silence sends a ping, and 3 s more with nothing arriving opens a new socket. That is 4.5 s from the bet, instead of the 8 s of the two timeouts.
-
-**Options:** repeating the bet when the time is up, or waiting forever. Repeating would not charge twice with this server: while a round is open, a new bet gets `ROUND_OPEN`. But the brief does not promise that, and after a `ROUND_OPEN` the client would have to ask for the open round anyway. Asking first gets the same answer with one message less.
+**Why ask, and not repeat the bet:** repeating would not charge twice with this server, because while a round is open a new bet gets `ROUND_OPEN`. But the brief does not promise that, and after a `ROUND_OPEN` the client would have to ask for the open round anyway. Asking first gets the same answer with one message less.
 
 **Would revisit:** the cleanest fix is on the server. If the client put an id on each bet and the server accepted each id only once, repeating would always be safe.
 
-### 8. The balance changes when the server says so, and the round closes when the player has seen it
+### 7. The balance changes when the server says so, and the round closes when the player has seen it
 
 **Decided:** `ack_round` is sent when the coin is in front of the player, not when the result arrives. The balance on screen always ends on the last number the server sent. The payout counts up; once the server answers the ack with the new balance, coins fly from the payout to the balance, and it walks from the old number to the new one, a share with each coin.
 
 **Why:** if the round were closed on arrival, a reload in the middle of the flip would lose it, and the player would see money appear with no explanation. Both counts are animations towards a number we already have: nothing moves until the server has said it.
 
-**What it costs:** a player who leaves before the coin lands is paid when they come back, because this server pays on the acknowledgement.
+**What it costs:** a player who leaves before the coin lands is paid when they come back, because this server pays on the acknowledgement. A real casino cannot let a win wait for the player to return: the server would close an open round on its own after a while, and pay it. That is a server rule; the client would not change.
 
 ## Presentation and feel
 
-### 9. The coin leaves on the tap, before there is an answer
+### 8. The coin leaves on the tap, and the slow part is the end
 
 **Options:** wait for the result and then flip, or flip on the tap.
 
-**Why:** the answer can take more than 2 s. A button that does nothing for that long feels broken, and the same time watching a coin in the air is the best part of the game. So the wait is the anticipation, and it costs nothing.
+**Why on the tap:** the answer can take more than 2 s. A button that does nothing for that long feels broken, and the same time watching a coin in the air is the best part of the game. So the wait is the anticipation, and it costs nothing.
 
 **What it needs:** a coin that can land on either side from any angle. When the result arrives, the fall is worked out from the angle and the speed the coin has at that moment. A test does it from a thousand moments for each pair of sides.
 
-### 10. Timing: up in 0.4 s, down in 0.4 s, and the slow part is the end
-
-A normal flip takes a bit over 3 s from the tap to the result, when the server answers at once:
+**The timing:** a normal flip takes a bit over 3 s from the tap to the result, when the server answers at once:
 
 | | |
 |---|---|
@@ -153,7 +148,7 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 - **A result at the bottom of the screen.** On a wide monitor the coin fell next to the edge, far from where the player was looking. It falls in the centre circle now.
 - **Tapping the coin to bet.** Tapping the scene already means "faster", and a tap that can spend money should only exist in one place.
 
-### 11. Turbo changes the time, never the result
+### 9. Turbo changes the time, never the result
 
 **Decided:** a switch that stays on, and a tap on the scene to hurry one flip. Both make the coin go from the air straight to the player, and skip the pitch. About 1 s instead of 3.
 
@@ -161,9 +156,9 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 
 **Option rejected:** no animation at all. The result would appear with no cause, and a casino game where the number just changes feels like it is hiding something.
 
-### 12. What loads before the first flip
+### 10. What loads before the first flip
 
-**Decided:** the page waits for what the first flip needs and for nothing else: the script, the relief of the coin, the connection and the first quote. On a real Moto G84, on the network of the brief, it takes 1.96 s, and the whole first load is 193 KB in 9 files.
+**Decided:** the page waits for what the first flip needs and for nothing else: the script, the relief of the coin, the connection and the first quote. On a real Moto G84, on the network of the brief, it took 1.96 s. The whole first load is 203 KB in 9 files today; the 8 KB of script added after that measurement are about 0.04 s more on that network.
 
 **How:**
 
@@ -180,43 +175,38 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 
 **The sounds are the second step:** 498 KB of recordings, more than twice the first load, asked for when the bar is full. The first flip does not need them, and a page cannot make a sound before the player's first tap anyway. On a slow network, a player who flips at once may not hear the first coin leave the thumb; I accepted that rather than make the load longer.
 
-### 13. It sounds like a football ground, and the sounds are recordings
+### 11. It sounds like a football ground, and the sounds are recordings
 
 **Decided:** from the player's first tap, the crowd is always there, low and without its highs, so that it covers nothing. While the coin is in the air it holds its breath. A win is a goal: the stands shout it and the coins of the payout count. A loss is the "uhhh" of a near miss. After three wins in a row the stands sing, and only the singing is heard until the streak ends and the crowd comes back. The switches and the coins of the payout come from slot games I made some years ago, and the referee's whistle comes with every alert.
 
-**Why recordings:** the first version made its sounds with code, out of tones and noise. I did not like them, and I was not sure they would sound the same on every phone and every browser. It is also work the phone does not need to do: with a recording, it only has to read it.
+**Why recordings:** the first version made its sounds with code, with the Web Audio API, out of tones and noise. They were expensive: on the Moto G84, making the sound of a win took about 10 ms, in the same frame where the win appears. I did not like them either, and I was not sure they would sound the same on every phone. A recording only has to be read.
 
 **How:**
 
-- The Web Audio API plays them: it can play several at once, with no delay, and change the volume of each one. The `<audio>` tag does that badly on phones.
+- The Web Audio API plays them: several at once, with no delay, each with its own volume. The `<audio>` tag does that badly on phones.
 - Each file is decoded once, after the game can be played. Playing it is one node, never work in the frame of a win or a bounce.
-- The result comes in at once, and the held breath fades out under it, so there is never a silence between them.
-- The goal has three recordings, the "uhhh" two and the coin leaving the thumb three, never the same one twice in a row, with a small change of pitch. The "uhhh" happens half of the time and must not get tiring.
-- Every layer of the crowd under the game (the crowd, the held breath, the chant) is low-passed at 8 kHz, gently, inside the file itself, so the phone filters nothing. The goal and the "uhhh" keep their highs: they are the answer, and they must cut through.
-- The coins of the payout are as loud as they can be and the goal a little under full, or the shout buries them. The held breath is only about 6 dB over the crowd, and the "uhhh" is under the goal: a loss happens half of the time and must not sound bigger than a win.
+- The crowd under the game is low and without its highs, so it covers nothing. The goal and the "uhhh" are the answer, and they cut through it. A loss happens half of the time, so it never sounds bigger than a win.
 - AAC in .m4a, in mono, because every phone and every browser decodes it.
 
-**How I chose them:** from Freesound, with licenses that let a game use them (they are in the README). The tool cannot hear, so it cut forty candidates where their loudness said the roar or the groan was, and made a page to listen to them, with a button that played a whole flip. I chose by ear, twice: on that page, and then again in the game. The best "uhhh" and the chant come from a recording I found myself.
+**How I chose them:** from Freesound, with licenses that let a game use them (they are in the README). The tool cut forty candidates and made a page to listen to them, with a button that played a whole flip. I chose by ear, twice: on that page, and then again in the game. The best "uhhh" and the chant come from a recording I found myself.
 
 **Tried and rejected:**
 
-- **Sounds made with code.** Light, but they did not sound like a game.
+- **Sounds made with code.** Expensive on the phone, and they did not sound like a game.
 - **A "uhhh" from a crowd in a studio.** It has to sound like a ground.
-- **The crowd going down under the goal.** There was a hole before the shout.
-- **The chant over the crowd.** With a whole stadium singing, the crowd under it was only noise. (With the first chant, drums alone, it was the other way round: without the crowd it sounded empty.)
-- **The crowd at full range and higher.** It covered the coin and the buttons.
-- **A held breath 11 dB over the crowd, and the "uhhh" at full.** Every flip sounded as if the crowd got louder, and a loss was louder than a win.
+- **The chant over the crowd.** With a whole stadium singing, the crowd under it was only noise.
+- **A louder crowd and a louder held breath.** Every flip sounded as if the crowd got louder, and a loss was louder than a win.
 
 **Would revisit:** a chant that rewards a streak can push a player to keep going. With real money I would look at it with whoever cares for responsible gaming.
 
 ## Trust
 
-### 14. What is missing before real money
+### 12. What is missing before real money
 
 **On the server, which is where most of it is:**
 
 - The `userId` in the URL is a name, not a proof. Anyone who knows it gets that player's session and their balance, even without the session id. It needs a short-lived signed token that comes from the login.
-- An id for each bet that is accepted only once (entry 7).
+- An id for each bet that is accepted only once (entry 6).
 - Pay when the round is decided, and not when the client acknowledges it.
 - Limits: how often, how much, and from where. Records that can be audited.
 - A history of each player's rounds. The client only has what one phone saw.
@@ -239,7 +229,7 @@ I tuned it by looking at it, with slow-motion captures of each change. The celeb
 
 Nothing in the client stops them. Nothing in the client needs to.
 
-### 15. Autoplay stops before anything the player did not agree to
+### 13. Autoplay stops before anything the player did not agree to
 
 **Decided:** Auto, next to Flip, plays ordinary rounds one after another with the side and the bet on the screen: 10, 25, 50 or 100 flips, or no end, and if the player wants, a loss limit of 5, 10 or 25 bets. While it runs the side and the bet are locked, and Flip shows the count and stops it. It stops:
 
@@ -258,7 +248,7 @@ A reload turns it off. A short message says why it stopped, unless an alert alre
 
 ## Architecture
 
-### 16. One base class for what games share, and borders that a test protects
+### 14. One base class for what games share, and borders that a test protects
 
 **Decided:** `Game` has the bet from start to end: connecting, quotes, the round, recovery, alerts, balance, turbo and sound. The coin game extends it and writes what is its own: the scene, the texts, how a round is presented, and which `Pick` the player bets with. The parts of the screen are shared the same way: buttons, choices, the bet, the numbers and every dialog are classes of the framework that a game uses or extends, so a second game gets them with the same look and the same behaviour, and a dialog of its own extends the same `Dialog`.
 
@@ -272,11 +262,11 @@ A reload turns it off. A short message says why it stopped, unless an alert alre
 
 ## Working method
 
-### 17. What I tested, what I did not, and what I am least sure about
+### 15. What I tested, what I did not, and what I am least sure about
 
 **Tested:** the recovery code, against the real mock server and not an imitation, because the surprises were in the server. The longest test plays 300 bets with every fault turned up, 3% of the messages lost and random reloads. At the end the balance has to match, and every round has to be shown once. I also broke the code on purpose in twelve ways to check that a test fails for each one. The coin has its own tests, because "it lands on the right side" can be checked with sums.
 
-**Looked at, with a script that takes captures:** 26 window sizes, the recovery cases and the load.
+**Looked at, with a script that takes captures:** 26 window sizes, the recovery cases and the load. Also Firefox, on the PC: portrait, landscape and desktop, three flips each, with no errors.
 
 **Not tested:** a cheap phone, Safari or an iPhone, and people. One real Android phone, a Moto G84, was measured: the load, the frames, and ten minutes of play with its heat. There are no tests of the controls, because their errors are visible and cheap.
 

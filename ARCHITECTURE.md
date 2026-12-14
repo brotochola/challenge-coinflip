@@ -1,6 +1,6 @@
 # Architecture
 
-The client is in `game/`. The mock server (`src/`, `client/`, `test/`, `scripts/`) is as we received it.
+The client is in `game/`. The mock server (`src/`, `client/`, `test/`, `scripts/`) is as I received it.
 
 ```mermaid
 flowchart TB

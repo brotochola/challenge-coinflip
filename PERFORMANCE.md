@@ -19,16 +19,18 @@ On the Wi-Fi as it is, the first flip is possible in 0.3 to 0.75 s.
 
 The PC gave 1.5 s before, with Chrome slowing down the network. Chrome slows down files but not a WebSocket, so that server answered at once. On the phone, with the 150 ms on the socket too, it was 2.35 s. The script arrived at about 1.4 s, and most of what came after it was trips to the server: open the socket, `welcome`, the first quote. Now the HTML opens the socket before the script arrives, and that took the first flip to 1.96 s. Every load of the new version was faster than every load of the old one.
 
-**First load: 193 KB in 9 files.**
+**First load: 203 KB in 9 files.**
 
 | | KB |
 |---|---|
-| Relief of the coin | 72 |
+| Relief of the coin | 73 |
+| Script | 41 |
 | Fonts | 36 |
 | Stadium, portrait or landscape | 35 |
-| Script | 33 |
 | The two small coins on the buttons | 12 |
-| HTML and CSS | 5 |
+| HTML and CSS | 6 |
+
+The 1.96 s on the phone were measured with a 33 KB script. Autoplay, the history and the coins of the payout added 8 KB after that: about 0.04 s more on the network of the brief, not measured again.
 
 Reflections, confetti, the rays and the night sky weigh nothing, because code makes them.
 
@@ -76,7 +78,7 @@ There are 16.7 ms for each frame. In each flip, between one and three frames arr
 
 | What the numbers said | What I did |
 |---|---|
-| With three.js, the first flip was possible at 2.6 s, and one load with a slow processor took 3.0 s. The library was 142 KB. | Drew the same coin with OGL. The first flip came down to 1.8 s, and the script is 33 KB today, with everything in it. |
+| With three.js, the first flip was possible at 2.6 s, and one load with a slow processor took 3.0 s. The library was 142 KB. | Drew the same coin with OGL. The first flip came down to 1.8 s, and the script is 41 KB today, with everything in it. |
 | The relief of each side was a picture in colour. | Joined them in one grey picture, because a relief only has heights. The light of a win, which was also a picture, is now drawn by code. That took 47 KB off, and the first flip was at 1.6 s. |
 | The browser found out about the relief and the fonts only when the script and the styles had arrived. | Asked for them in the HTML. It saved 0.15 s. |
 | A first try of both 3D versions took about 10 s. | It was the development server, with hundreds of files. Since then, only the built game is measured. |
@@ -87,8 +89,19 @@ There are 16.7 ms for each frame. In each flip, between one and three frames arr
 | Then about 10 ms went to making the win sound: 36 oscillators in the frame where the win appears, and six more on every bounce. | Each sound is played once into an `OfflineAudioContext` when the scene loads, and from then on that recording is played: one node instead of dozens. Since then the sounds are real recordings, and the rule is the same: each file is decoded once, after the game can be played, and playing it is one node. |
 | The same version with the rays hidden lost as few frames as a loss. The rays were two conic gradients under a mask, about 2000 pixels across on that phone, painted right when the win appears. | Each layer is drawn once into a 512-pixel canvas, with the fade already in it (`coinRays.ts`). The browser only scales and turns it. Side by side on the phone, the two versions look the same. |
 
-## What I would measure next
+## Tried and left out
+
+| What | Why not |
+|---|---|
+| AVIF for the pictures | Lighter, but iPhones that stayed on iOS 15 and older Edge cannot read it, so every picture would need a WebP copy and code to choose. Every browser the build targets reads WebP. |
+| PNG | Several times heavier than WebP, and it looks the same. |
+| A stronger WebP compressor for the relief | It was already at the slowest and finest setting. Only a lower quality would save more: 15 KB, about 0.07 s. |
+| WebAssembly | The load waits for the network, not the processor. Our code takes 0.3 ms per frame. |
+
+## What I would measure and do next
 
 1. A cheap Android phone, playing for ten minutes unplugged: frames, heat and battery. The coin moves even when nobody is playing.
 2. An iPhone.
 3. The load on a real mobile network, where the connection itself takes longer to open.
+4. The quote behind the hello, and the script as it is today, on the phone.
+5. Fonts with only the characters the game uses: from 36 KB to about 18 KB, about 0.09 s. The licence reserves the name "Saira" for the original font, so the cut one needs another name.

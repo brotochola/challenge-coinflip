@@ -2,6 +2,21 @@
 
 A coin flip for phones, played against Draftea's mock game server. The server decides every result. The client bets, waits, and lands the coin on the side it was told, also when the connection fails in the middle.
 
+## On a real phone
+
+[A recording of two minutes on a Moto G84](docs/coin-toss-phone.mp4) (9.6 MB, with the game's sound):
+
+| | |
+|---|---|
+| 0:00 | The loading screen, and the first flips |
+| 0:04 | Wins and losses, bets from 10 to 500 with the multiplier the server quotes for each, the history of flips, and "Balance too low" |
+| 0:53 | Autoplay |
+| 1:10 | Landscape |
+| 1:27 | A reload while the coin is in the air: "Finishing your last flip", and the coin lands on the side the server decided |
+| 1:45 | The Wi-Fi off and on in the middle of a flip: "Reconnecting…", and the round ends as the server decided |
+
+Four short parts were cut, because they showed my notifications or my browser's history. A caption marks each jump.
+
 ## Play
 
 It needs Node 24 and pnpm.
@@ -37,6 +52,10 @@ pnpm play
 | [AI_LOG.md](AI_LOG.md) | How I worked with an AI tool |
 
 The client is in `game/`. The code of the server is as I received it.
+
+## Time
+
+About 10 hours of mine, from 10 to 14 December. Claude Code wrote most of the code while I decided, reviewed and tested; the [AI log](AI_LOG.md) says how. Where I stopped, and why, is in [KNOWN_GAPS.md](KNOWN_GAPS.md).
 
 ## What it uses
 

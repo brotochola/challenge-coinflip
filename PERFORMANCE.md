@@ -19,6 +19,8 @@ On the Wi-Fi as it is, the first flip is possible in 0.3 to 0.75 s.
 
 The PC gave 1.5 s before, with Chrome slowing down the network. Chrome slows down files but not a WebSocket, so that server answered at once. On the phone, with the 150 ms on the socket too, it was 2.35 s. The script arrived at about 1.4 s, and most of what came after it was trips to the server: open the socket, `welcome`, the first quote. Now the HTML opens the socket before the script arrives, and that took the first flip to 1.96 s. Every load of the new version was faster than every load of the old one.
 
+**The public copy**, [coin-toss-brotochola.netlify.app](https://coin-toss-brotochola.netlify.app), measured from the PC with `pnpm measure --url`: Chrome slows its files down to the network of the brief, and the socket goes over the real internet to the server in Ohio, about 160 ms away. The first flip is possible at **2.27 s**, the median of 8 loads (2.03 to 3.91 s), with 217 KB in 11 files as Netlify sends them. The three loads over 3 s are the server holding its welcome or the first quote for 2 s, as it does on purpose with 15 % of its replies; its log says so. Not measured: the first visit after the server has slept, which waits for it to start.
+
 **First load: 203 KB in 9 files.**
 
 | | KB |

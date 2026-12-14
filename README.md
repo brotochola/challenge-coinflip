@@ -4,6 +4,12 @@
 
 A coin flip for phones, played against Draftea's mock game server. The server decides every result. The client bets, waits, and lands the coin on the side it was told, also when the connection fails in the middle.
 
+## Play it
+
+**https://coin-toss-brotochola.netlify.app**, on a phone or a computer.
+
+The mock server runs there too, as I received it and with its faults on: some replies come 2 s late, about 1 bet in 15 fails, and the socket drops every few minutes. After 5 minutes with no players Netlify stops the server, so the first visit after a pause waits for it to start, and every balance starts again at 1000.
+
 ## On a real phone
 
 
@@ -23,7 +29,7 @@ https://github.com/user-attachments/assets/f33f84cc-d6d3-44a5-9189-d4535fb67019
 
 Four short parts were cut, because they showed my notifications or my browser's history. A caption marks each jump.
 
-## Play
+## Run it locally
 
 It needs Node 24 and pnpm.
 
@@ -44,6 +50,7 @@ pnpm play
 | `pnpm dev` | Reloads when the code changes. Not for measuring: the code is not minified |
 | `pnpm test:game` | The tests of the client, against the real mock server |
 | `pnpm typecheck:game` | The types |
+| `pnpm measure` | The load on the network of the brief, in a phone-sized Chrome. `--url <address>` measures a deployed copy |
 
 **Things to try:** reload while the coin is in the air. Open the game in two tabs. Tap the coin to hurry it, or turn turbo on. Bet everything until there is nothing left.
 

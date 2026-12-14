@@ -1,8 +1,14 @@
+
+
 # Coin Toss
 
 A coin flip for phones, played against Draftea's mock game server. The server decides every result. The client bets, waits, and lands the coin on the side it was told, also when the connection fails in the middle.
 
 ## On a real phone
+
+
+https://github.com/user-attachments/assets/f33f84cc-d6d3-44a5-9189-d4535fb67019
+
 
 [A recording of two minutes on a Moto G84](docs/coin-toss-phone.mp4) (9.6 MB, with the game's sound):
 
